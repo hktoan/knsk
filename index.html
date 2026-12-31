@@ -72,7 +72,7 @@ button.pic{cursor:zoom-in}
 .row .pic{width:76px;flex:none;border-radius:6px}.row .pic i{font-size:0}
 .row a b{display:block;line-height:1.3;overflow-wrap:anywhere}
 .row a .sub{display:block}.nt{color:var(--danger)}
-.up{display:inline-flex;align-items:center;position:relative;margin-top:12px;cursor:pointer;font-size:16px}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.up:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.ups{margin-top:12px}.pf{font-size:15px}.pf .ups{margin:6px 0}#f-prev{display:block;max-height:180px;border-radius:8px}.up{display:inline-flex;align-items:center;position:relative;font-weight:600;cursor:pointer;font-size:16px}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.up:focus-within{outline:3px solid var(--hot);outline-offset:2px}
 .qty{font-size:22px;font-weight:700;min-width:44px;text-align:right}
 .step{display:flex;align-items:center;gap:4px}.step .b{width:44px;padding:0}.step .qty{text-align:center}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 0 16px}
@@ -157,7 +157,9 @@ const okId=x=>typeof x==='string'&&/^[\w-]+$/.test(x);
 const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<img loading="lazy" alt="Ảnh ${esc(o.name)}" src="/_blob/${big||!okId(o.thumb)?o.photo:o.thumb}">`:'<i>Chưa có ảnh</i>';
 const has=o=>o.draw||o.draws||okId(o.photo);
 const small=o=>`<span class="pic">${inner(o)}</span>`;
-const up=(o,c)=>can&&assets&&!demo?`<label class="b up">${has(o)?'Đổi ảnh':'Tải ảnh lên'}<input type="file" accept="image/*" data-up="${c}" data-id="${o.id}"></label>`:'';
+const touch=matchMedia('(any-pointer:coarse)').matches,ACC=matchMedia('(pointer:coarse)').matches?'image/*':'image/*,.heic,.heif';
+const pickers=(x,again,id='')=>`<div class="acts ups">${touch?`<label class="b up go">Chụp ảnh<input type="file" accept="image/*" capture="environment" ${id&&`id="${id}-cam"`} ${x}></label>`:''}<label class="b up">${again?'Chọn ảnh khác':touch?'Chọn ảnh có sẵn':'Tải ảnh lên'}<input type="file" accept="${ACC}" ${id&&`id="${id}"`} ${x}></label></div>`;
+const up=(o,c)=>can&&assets&&!demo?pickers(`data-up="${c}" data-id="${o.id}"`,has(o)):'';
 const large=(o,c)=>(has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh</i></div>`)+up(o,c);
 const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
 const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
@@ -227,14 +229,20 @@ function render(){
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,4500)}
 const why=e=>({quota_exceeded:'Bộ nhớ đã đầy.',quota_or_state:'Kho ảnh đã đầy.',too_large:'Ảnh quá lớn.',unsupported_type:'Loại ảnh này không dùng được.',invalid_argument:'Bạn không có quyền sửa, hoặc dữ liệu không hợp lệ.',revoked:'Mất kết nối. Hãy tải lại trang.'})[e?.code]||e?.vi||'Chưa lưu được. Hãy thử lại.';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function save(fn){for(let i=0;;i++)try{return await fn()}catch(e){if(i>4||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await wait(800*2**i+Math.random()*400)}}
+async function save(fn){for(let i=0;;i++)try{return await fn()}catch(e){if(i>4||!['unavailable','resource_exhausted','store_unavailable','rate_limited'].includes(e?.code))throw e;await wait(800*2**i+Math.random()*400)}}
 
 /* Ảnh: thu nhỏ rồi tải lên hai cỡ */
-async function shrink(file,max){let im;const u=URL.createObjectURL(file);try{im=new Image();im.src=u;await im.decode()}catch{throw{vi:'Không đọc được ảnh này. Hãy dùng ảnh JPG hoặc PNG.'}}finally{setTimeout(()=>URL.revokeObjectURL(u),0)}
- const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,im.naturalWidth*k);c.height=Math.max(1,im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
- return new Promise((r,j)=>c.toBlob(b=>b?r(b):j({vi:'Không xử lý được ảnh này.'}),'image/jpeg',.85))}
-async function upload(file){if(!assets)throw{vi:'Tài khoản này không tải ảnh lên được.'};const [a,b]=[await shrink(file,1800),await shrink(file,480)];
- const p=await assets.upload(a);try{return{photo:p.id,thumb:(await assets.upload(b)).id}}catch(e){assets.delete(p.id).catch(()=>{});throw e}}
+const HEIC='https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/csp/heic-to.js';
+async function decode(blob){const u=URL.createObjectURL(blob),im=new Image();im.src=u;try{await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(u),60000)}}
+/* Ảnh HEIC của iPhone: máy nào không tự đọc được thì tải bộ giải mã về dùng */
+async function isHeic(f){if(/\.(heic|heif)$/i.test(f.name||'')||/hei[cf]/i.test(f.type))return true;const b=new Uint8Array(await f.slice(4,12).arrayBuffer());return /^ftyp(hei|hev|mif1|msf1)/.test(String.fromCharCode(...b))}
+async function openPic(f){try{return await decode(f)}catch{}
+ if(!await isHeic(f))throw{vi:'Không đọc được ảnh này. Hãy dùng ảnh JPG, PNG hoặc HEIC.'};
+ try{const{heicTo}=await import(HEIC);return await decode(await heicTo({blob:f,type:'image/jpeg',quality:.92}))}catch{throw{vi:'Không chuyển được ảnh HEIC này. Kiểm tra mạng rồi thử lại, hoặc dùng ảnh JPG.'}}}
+function shrink(im,max){const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+ return new Promise((r,j)=>c.toBlob(b=>{c.width=c.height=0;b?r(b):j({vi:'Không xử lý được ảnh này.'})},'image/jpeg',.85))}
+async function upload(file){if(!assets)throw{vi:'Tài khoản này không tải ảnh lên được.'};const im=await openPic(file),a=await shrink(im,1800),b=await shrink(im,480);
+ const p=await save(()=>assets.upload(a));try{return{photo:p.id,thumb:(await save(()=>assets.upload(b))).id}}catch(e){assets.delete(p.id).catch(()=>{});throw e}}
 const dropPics=o=>{for(const k of['photo','thumb'])if(okId(o?.[k])&&assets)assets.delete(o[k]).catch(()=>{})};
 
 /* Số lượng trong bộ: gộp các lần bấm liên tiếp thành một lần lưu */
@@ -246,8 +254,10 @@ function flush(id){return chain[id]=(chain[id]||Promise.resolve()).then(async()=
 const fld=(id,t,v='',x='')=>`<label>${t}<input id="${id}" value="${esc(v)}" ${x}></label>`;
 const area=(id,t,v='',r=2)=>`<label>${t}<textarea id="${id}" rows="${r}">${esc(v)}</textarea></label>`;
 const foot=t=>`<p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b go" id="fok">${t}</button><button type="button" class="b" data-a="dlg-off">Hủy</button></div>`;
-const photoF=o=>`<label>Ảnh<input id="f-photo" type="file" accept="image/*"></label>${okId(o?.photo)?'<p class="sub">Đã có ảnh. Chọn ảnh mới nếu muốn thay.</p>':''}`;
-function open(c,vals){cur=c;const o=c.id?real[c.col]?.find(x=>x.id===c.id):null;let h='';
+const photoF=o=>`<div class="pf"><b>Ảnh</b>${pickers('data-pf="1"',okId(o?.photo),'f-photo')}<img id="f-prev" alt="Ảnh vừa chọn" hidden><p class="sub" id="f-pname" role="status">${okId(o?.photo)?'Đã có ảnh. Chọn ảnh mới nếu muốn thay.':'Chưa chọn ảnh.'}</p></div>`;
+let picked=null;
+dlg.addEventListener('change',e=>{const f=e.target.dataset.pf&&e.target.files[0];if(!f)return;picked=f;$('f-pname').textContent='Đã chọn 1 ảnh. Bấm Lưu để tải lên.';const p=$('f-prev'),u=URL.createObjectURL(f);p.onload=()=>{p.hidden=false;URL.revokeObjectURL(u)};p.onerror=()=>{p.hidden=true;URL.revokeObjectURL(u)};p.src=u});
+function open(c,vals){cur=c;picked=null;const o=c.id?real[c.col]?.find(x=>x.id===c.id):null;let h='';
  if(c.t==='dept')h=`<h2>${o?'Sửa khoa':'Thêm khoa'}</h2>`+fld('f-name','Tên khoa',o?.name,'required maxlength="200"')+area('f-note','Ghi chú',o?.note)+foot('Lưu');
  if(c.t==='set')h=`<h2>${o?'Sửa bộ dụng cụ':'Thêm bộ dụng cụ'}</h2>`+fld('f-name','Tên bộ',o?.name,'required maxlength="200"')+`<div class="pair">${fld('f-group','Nhóm',o?.group??group,'list="glist"')+fld('f-code','Mã bộ',o?.code)}</div><datalist id="glist">${[...new Set(real.sets.map(s=>s.group).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`+`<label>Khoa<select id="f-dept">${[...real.departments].sort(byName).map(d=>`<option value="${d.id}" ${d.id===(o?.dept||c.dept)?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
  if(c.t==='item')h=`<h2>${o?'Sửa món dụng cụ':'Thêm món dụng cụ'}</h2>`+fld('f-name','Tên món',o?.name??c.name,'required maxlength="200"')+`<div class="pair">${fld('f-code','Mã',o?.code)+fld('f-brand','Hãng',o?.brand)}</div>${fld('f-spec','Quy cách',o?.spec)}<div class="pair">${fld('f-stock','Số lượng trong kho',o?.stock,'type="number" min="0" inputmode="numeric"')+(c.set?fld('f-qty','Số lượng trong bộ',1,'type="number" min="1" inputmode="numeric" required'):'')}</div>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
@@ -293,7 +303,7 @@ async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''
  const body={name:v('f-name'),note:v('f-note')};
  if(c.t==='set')Object.assign(body,{group:v('f-group'),code:v('f-code'),dept:$('f-dept').value});
  if(c.t==='item')Object.assign(body,{code:v('f-code'),brand:v('f-brand'),spec:v('f-spec'),stock:num('f-stock')});
- const file=$('f-photo')?.files[0];let pics=null;if(file){pics=await upload(file);Object.assign(body,pics)}
+ const file=$('f-photo')?picked:null;let pics=null;if(file){pics=await upload(file);Object.assign(body,pics)}
  const id=o?.id||uid();
  try{await put(c.col,id,body,!o&&c.t==='set'?{lines:[]}:{})}catch(e){if(pics)dropPics(pics);throw e}
  if(o&&pics)dropPics(o);
@@ -303,7 +313,7 @@ async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''
 dlg.addEventListener('submit',async e=>{e.preventDefault();if(busy||cur.t==='pick')return;busy=true;const b=$('fok'),t=b.textContent;b.disabled=true;b.textContent='Đang lưu…';$('ferr').hidden=true;
  try{await submit();busy=false;dlg.close();render()}catch(x){busy=false;b.disabled=false;b.textContent=t;$('ferr').textContent=why(x);$('ferr').hidden=false}});
 dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
-dlg.addEventListener('close',()=>{cur=null;dlg.innerHTML=''});
+dlg.addEventListener('close',()=>{cur=null;picked=null;dlg.innerHTML=''});
 dlg.addEventListener('input',e=>{if(e.target.id==='f-find')plist();if(e.target.id==='f-rows')sum()});
 
 const COL={dept:'departments',set:'sets',item:'items'};
@@ -322,7 +332,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='zoom'){const o=get(c,id);$('boxt').textContent=o.name;$('boxv').className='v';$('boxv').innerHTML=inner(o,1);$('box').showModal()}
  if(a==='box-off')$('box').close();
 });
-main.addEventListener('change',async e=>{const{up:c,id}=e.target.dataset,file=e.target.files?.[0];if(!c||!file)return;
+main.addEventListener('change',async e=>{const{up:c,id}=e.target.dataset,file=e.target.files?.[0];if(!c||!file)return;e.target.blur();
  if(SRC.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');
  if(busy)return toast('Đang tải một ảnh khác lên, chờ một chút.');busy=true;toast('Đang tải ảnh lên. Giữ trang mở…');clearTimeout(toast.t);let pics=null;
  try{pics=await upload(file);const old=get(c,id);if(!old)throw{vi:'Mục này vừa bị xóa.'};await put(c,id,pics);dropPics(old);toast('Đã lưu ảnh.')}catch(x){if(pics)dropPics(pics);toast(why(x))}busy=false;render()});
