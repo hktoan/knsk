@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Tra cứu bộ dụng cụ</title>
-<meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, bấm vào bộ hoặc món để xem ảnh lớn, mã, quy cách và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
+<meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, lọc theo nhóm, bấm vào bộ hoặc món để xem ảnh lớn, mã, hãng và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
@@ -68,6 +68,8 @@ button.pic{cursor:zoom-in}
 .row a{display:flex;align-items:center;gap:14px;flex:1 1 200px;text-decoration:none;color:inherit}
 .row .pic{width:76px;flex:none;border-radius:6px}.row .pic i{font-size:0}
 .row a b{display:block;line-height:1.3;overflow-wrap:anywhere}
+.row a .sub{display:block}.nt{color:var(--danger)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.chips .b{font-weight:500}.chips .b[aria-pressed=true]{background:var(--wrap);border-color:var(--wrap);color:#fff}
 .qty{font-size:22px;font-weight:700;min-width:44px;text-align:right}
 .step{display:flex;align-items:center;gap:4px}.step .b{width:44px;padding:0}.step .qty{text-align:center}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 0 16px}
@@ -115,7 +117,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fold=s=>String(s??'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'vi',{numeric:true});
 const uid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
-const COLS=['departments','sets','items'];
+const COLS=['departments','sets','items'],SRC=[...COLS,'base'];
+/* base: danh sách nạp sẵn, gộp nhiều dòng một tài liệu. Mục nào được sửa thì có tài liệu riêng cùng id và đè lên. */
+const over={departments:[],sets:[],items:[],base:[]};
+function merge(){for(const c of COLS){const m=new Map();for(const b of over.base)if(b.col===c)for(const r of b.rows||[])m.set(r.id,r);for(const o of over[c])m.set(o.id,o);real[c]=[...m.values()].filter(x=>!x.deleted)}ix.clear()}
+const ix=new Map();
+async function put(c,id,part,full){const has=over[c].some(x=>x.id===id),{id:_,...o}={...real[c].find(x=>x.id===id),...full,...part};await save(()=>has?db.doc(c+'/'+id).update(part):db.doc(c+'/'+id).set(o))}
 const real={departments:[],sets:[],items:[]}, live={}, draft={}, timers={}, scrolls={};
 let db=null,assets=null,can=false,edit=false,demo=false,failed='',lastSet='',cur=null,busy=false,lastHash=location.hash;
 
@@ -137,7 +144,7 @@ const sample={departments:[{id:'d1',name:'Khoa Ngoại tổng hợp'},{id:'d2',n
  sets:[S('s1','d1','Bộ tiểu phẫu',[[1,4],[2,1],[3,1],[5,1],[6,1],[7,1],[9,1]]),S('s2','d1','Bộ mở bụng',[[1,8],[2,2],[3,1],[4,1],[6,2],[7,1],[8,2]]),S('s3','d2','Bộ cắt may tầng sinh môn',[[1,2],[2,1],[3,1],[6,1],[9,1]]),S('s4','d3','Bộ khâu vết thương',[[2,1],[3,1],[6,1],[1,2]]),S('s5','d3','Bộ thay băng',[[5,2],[3,1],[9,1]])]};
 
 const D=()=>demo?sample:real;
-const get=(c,id)=>D()[c].find(x=>x.id===id);
+const get=(c,id)=>{const k=(demo?'d':'r')+c;let m=ix.get(k);if(!m)ix.set(k,m=new Map(D()[c].map(x=>[x.id,x])));return m.get(id)};
 const linesOf=s=>(draft[s.id]??(Array.isArray(s.lines)?s.lines:[])).filter(l=>l&&get('items',l.item));
 const total=s=>linesOf(s).reduce((n,l)=>n+(+l.qty||0),0);
 const setsOf=id=>D().sets.filter(s=>s.dept===id).sort(byName);
@@ -150,8 +157,9 @@ const large=(o,c)=>has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-
 const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
 const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
 const sub=(...a)=>a.filter(Boolean).map(esc).join(' · ');
-const setCard=(s,d)=>`<a class="card" href="#bo-${s.id}">${small(s)}<b>${esc(s.name)}</b><span class="sub">${sub(d&&get('departments',s.dept)?.name,s.code,total(s)+' món')}</span></a>`;
-const itemCard=m=>`<a class="card" href="#mon-${m.id}">${small(m)}<b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></a>`;
+const setCard=(s,d)=>`<a class="card" href="#bo-${s.id}">${small(s)}<b>${esc(s.name)}</b><span class="sub">${sub(d&&get('departments',s.dept)?.name,s.group,s.code,total(s)+' món')}</span></a>`;
+const itemSub=m=>sub(m.code||'Không mã',m.brand,m.spec);
+const itemCard=m=>`<a class="card" href="#mon-${m.id}">${small(m)}<b>${esc(m.name)}</b><span class="sub">${itemSub(m)}</span></a>`;
 const deptCard=d=>`<a class="dept" href="#khoa-${d.id}"><b>${esc(d.name)}</b><span>${setsOf(d.id).length} bộ dụng cụ</span></a>`;
 const gone=()=>`<div class="empty"><h2>Không tìm thấy mục này</h2><p>Mục có thể đã bị xóa.</p><a class="crumb" href="#khoa">Về danh sách khoa</a></div>`;
 
@@ -159,26 +167,28 @@ function vHome(){
  const ds=[...D().departments].sort(byName);
  if(!ds.length)return `<div class="empty"><h2>Danh mục chưa có khoa nào</h2><p>${can?'Thêm từng khoa, hoặc dán cả danh sách từ Excel. Ảnh tải lên sau ở từng bộ và từng món.':'Người quản lý chưa nhập dữ liệu.'}</p><div class="acts">${can?btn('new-dept','Thêm khoa','','go')+btn('import','Dán từ Excel'):''}${btn('demo-on','Xem thử với dữ liệu mẫu')}</div></div>`;
  return `<div class="head"><div><h2>Chọn khoa</h2></div>${editing()?`<div class="acts">${btn('new-dept','Thêm khoa','','go')+btn('import','Dán từ Excel')}</div>`:''}</div><div class="depts">${ds.map(deptCard).join('')}</div>`}
-function vDept(id){const d=get('departments',id);if(!d)return gone();const ss=setsOf(id),x=`data-id="${id}"`;
+let group='';
+function vDept(id){const d=get('departments',id);if(!d)return gone();const all=setsOf(id),x=`data-id="${id}"`,gs=[...new Set(all.map(s=>s.group||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi'));if(!gs.includes(group))group='';const ss=group?all.filter(s=>s.group===group):all;
  return crumb([['khoa','Các khoa'],['',d.name]])+`<div class="head"><div><h2>${esc(d.name)}</h2><p class="sub">${esc(d.note)}</p></div>${editing()?`<div class="acts">${btn('new-set','Thêm bộ',x,'go')+btn('edit-dept','Sửa khoa',x)+btn('del-dept','Xóa',x,'del')}</div>`:''}</div>`+
+ (gs.length>1?`<div class="chips" role="group" aria-label="Lọc theo nhóm">${['',...gs].map(g=>`<button class="b" data-a="group" data-id="${esc(g)}" aria-pressed="${g===group}">${esc(g||'Tất cả')} (${g?all.filter(s=>s.group===g).length:all.length})</button>`).join('')}</div>`:'')+
  (ss.length?`<div class="cards">${ss.map(s=>setCard(s)).join('')}</div>`:`<div class="empty"><p>Khoa này chưa có bộ dụng cụ nào.${can&&!editing()&&!demo?' Bấm Chỉnh sửa để thêm.':''}</p></div>`)}
 function vSet(id){const s=get('sets',id);if(!s)return gone();lastSet=id;const d=get('departments',s.dept),ls=linesOf(s),x=`data-id="${id}"`,e=editing();
- return crumb([['khoa','Các khoa'],['khoa-'+(d?.id||''),d?.name||'Chưa rõ khoa'],['',s.name]])+`<div class="two"><div class="big">${large(s,'sets')}</div><div><div class="head"><div><h2>${esc(s.name)}</h2><p class="sub">${sub(s.code&&'Mã '+s.code,ls.length+' loại',total(s)+' món')}</p></div>${e?`<div class="acts">${btn('edit-set','Sửa bộ',x)+btn('del-set','Xóa',x,'del')}</div>`:''}</div>${s.note?`<p style="white-space:pre-line">${esc(s.note)}</p>`:''}${e?btn('add-line','Thêm món vào bộ',x,'go'):''}<h3>Các món trong bộ</h3>`+
- (ls.map(l=>{const m=get('items',l.item),y=`${x} data-m="${m.id}"`;return `<div class="row"><a href="#mon-${m.id}">${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></span></a>${e?`<div class="step">${btn('dec','−',y+` aria-label="Bớt ${esc(m.name)}"`)}<span class="qty">${+l.qty||0}</span>${btn('inc','+',y+` aria-label="Thêm ${esc(m.name)}"`)}${btn('rm-line','×',y+` aria-label="Bỏ ${esc(m.name)} khỏi bộ"`,'del')}</div>`:`<span class="qty" aria-label="Số lượng ${+l.qty||0}">${+l.qty||0}</span>`}</div>`}).join('')||'<p class="sub">Bộ này chưa có món nào.</p>')+'</div></div>'}
+ return crumb([['khoa','Các khoa'],['khoa-'+(d?.id||''),d?.name||'Chưa rõ khoa'],['',s.name]])+`<div class="two"><div class="big">${large(s,'sets')}</div><div><div class="head"><div><h2>${esc(s.name)}</h2><p class="sub">${sub(s.group,s.code&&'Mã '+s.code,ls.length+' loại',total(s)+' món')}</p></div>${e?`<div class="acts">${btn('edit-set','Sửa bộ',x)+btn('del-set','Xóa',x,'del')}</div>`:''}</div>${s.note?`<p style="white-space:pre-line">${esc(s.note)}</p>`:''}${e?btn('add-line','Thêm món vào bộ',x,'go'):''}<h3>Các món trong bộ</h3>`+
+ (ls.map(l=>{const m=get('items',l.item),y=`${x} data-m="${m.id}"`;return `<div class="row"><a href="#mon-${m.id}">${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${itemSub(m)}</span>${l.note?`<span class="sub nt">${esc(l.note)}</span>`:''}</span></a>${e?`<div class="step">${btn('dec','−',y+` aria-label="Bớt ${esc(m.name)}"`)}<span class="qty">${+l.qty||0}</span>${btn('inc','+',y+` aria-label="Thêm ${esc(m.name)}"`)}${btn('rm-line','×',y+` aria-label="Bỏ ${esc(m.name)} khỏi bộ"`,'del')}</div>`:`<span class="qty" aria-label="Số lượng ${l.qty??'chưa ghi'}">${l.qty==null?'–':+l.qty||0}</span>`}</div>`}).join('')||'<p class="sub">Bộ này chưa có món nào.</p>')+'</div></div>'}
 function vItem(id){const m=get('items',id);if(!m)return gone();const x=`data-id="${id}"`,inS=D().sets.filter(s=>linesOf(s).some(l=>l.item===id)).sort(byName);
  const ls=get('sets',lastSet),from=ls&&linesOf(ls).some(l=>l.item===id)?ls:null,d=from&&get('departments',from.dept);
  return crumb(from?[['khoa','Các khoa'],['khoa-'+from.dept,d?.name||'Khoa'],['bo-'+from.id,from.name],['',m.name]]:[['kho','Kho dụng cụ'],['',m.name]])+
- `<div class="two"><div class="big">${large(m,'items')}</div><div><div class="head"><div><h2>${esc(m.name)}</h2></div>${editing()?`<div class="acts">${btn('edit-item','Sửa món',x)+btn('del-item','Xóa',x,'del')}</div>`:''}</div><dl>${[['Mã',m.code],['Quy cách',m.spec],['Số lượng trong kho',m.stock],['Ghi chú',m.note]].filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><h3>Có trong ${inS.length} bộ</h3>${inS.map(s=>`<div class="row"><a href="#bo-${s.id}">${small(s)}<span><b>${esc(s.name)}</b><span class="sub">${esc(get('departments',s.dept)?.name)}</span></span></a><span class="qty">${linesOf(s).find(l=>l.item===id).qty}</span></div>`).join('')}</div></div>`}
+ `<div class="two"><div class="big">${large(m,'items')}</div><div><div class="head"><div><h2>${esc(m.name)}</h2></div>${editing()?`<div class="acts">${btn('edit-item','Sửa món',x)+btn('del-item','Xóa',x,'del')}</div>`:''}</div><dl>${[['Mã',m.code||'Không mã'],['Hãng',m.brand],['Quy cách',m.spec],['Số lượng trong kho',m.stock],['Ghi chú',m.note]].filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><h3>Có trong ${inS.length} bộ, tổng ${inS.reduce((n,s)=>n+(+linesOf(s).find(l=>l.item===id).qty||0),0)} cái</h3>${inS.map(s=>`<div class="row"><a href="#bo-${s.id}">${small(s)}<span><b>${esc(s.name)}</b><span class="sub">${esc(get('departments',s.dept)?.name)}</span></span></a><span class="qty">${linesOf(s).find(l=>l.item===id).qty??'–'}</span></div>`).join('')}</div></div>`}
 let shown=60;
 function vStock(){const a=[...D().items].sort(byName);
  return `<div class="head"><div><h2>Kho dụng cụ</h2><p class="sub">${a.length} loại dụng cụ</p></div>${editing()?`<div class="acts">${btn('new-item','Thêm món','','go')}</div>`:''}</div>`+(a.length?`<div class="cards">${a.slice(0,shown).map(itemCard).join('')}</div>${a.length>shown?'<p></p>'+btn('more','Xem thêm'):''}`:'<div class="empty"><p>Kho chưa có món dụng cụ nào.</p></div>')}
-function vSearch(q){const w=fold(q).split(' '),hit=o=>{const t=fold([o.name,o.code,o.spec].join(' '));return w.every(x=>t.includes(x))};
+function vSearch(q){const w=fold(q).split(' '),hit=o=>{const t=fold([o.name,o.code,o.spec,o.brand,o.group].join(' '))+' '+fold(o.code).replace(/[^a-z0-9]/g,'');return w.every(x=>t.includes(x))};
  const r=COLS.map(c=>D()[c].filter(hit).sort(byName));
  if(!r.some(a=>a.length))return `<div class="empty"><h2>Không có kết quả cho “${esc(q)}”</h2><p>Thử từ ngắn hơn. Có thể gõ không dấu.</p></div>`;
  return [['Khoa','depts',deptCard],['Bộ dụng cụ','cards',s=>setCard(s,1)],['Món dụng cụ','cards',itemCard]].map(([t,k,f],i)=>r[i].length?`<h3>${t} (${r[i].length})</h3><div class="${k}">${r[i].slice(0,60).map(f).join('')}</div>${r[i].length>60?'<p class="sub">Đang hiện 60 kết quả đầu. Gõ thêm để lọc.</p>':''}`:'').join('')}
 
 function render(){
- const ready=demo||COLS.every(c=>live[c]!==undefined),h=location.hash.slice(1),m=/^(khoa|bo|mon)-([\w-]+)$/.exec(h),q=$('q').value.trim();
+ const ready=demo||SRC.every(c=>live[c]!==undefined),h=location.hash.slice(1),m=/^(khoa|bo|mon)-([\w-]+)$/.exec(h),q=$('q').value.trim();
  $('note').hidden=!(demo||failed);$('notet').textContent=demo?'Đang xem dữ liệu mẫu với hình minh họa. Không có gì được lưu.':failed;$('notex').hidden=!demo;
  $('edit').hidden=!can||demo;$('edit').setAttribute('aria-pressed',edit);$('edit').textContent=edit?'Xong':'Chỉnh sửa';
  const stock=h==='kho'||(m?.[1]==='mon'&&!lastSet);$(stock?'t2':'t1').setAttribute('aria-current','page');$(stock?'t1':'t2').removeAttribute('aria-current');
@@ -203,7 +213,7 @@ const dropPics=o=>{for(const k of['photo','thumb'])if(okId(o?.[k])&&assets)asset
 /* Số lượng trong bộ: gộp các lần bấm liên tiếp thành một lần lưu */
 function setLines(id,f){const s=get('sets',id);if(!s)return;draft[id]=f(linesOf(s).map(l=>({...l})));render();clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),500)}
 const chain={};
-function flush(id){return chain[id]=(chain[id]||Promise.resolve()).then(async()=>{const d=draft[id];if(!d)return;try{await save(()=>db.doc('sets/'+id).update({lines:d}));if(draft[id]===d){const s=real.sets.findIndex(x=>x.id===id);if(s>=0)real.sets[s]={...real.sets[s],lines:d};delete draft[id]}}catch(e){if(draft[id]===d)delete draft[id];toast(why(e));render()}})}
+function flush(id){return chain[id]=(chain[id]||Promise.resolve()).then(async()=>{const d=draft[id];if(!d)return;try{await put('sets',id,{lines:d});if(draft[id]===d){const s=real.sets.findIndex(x=>x.id===id);if(s>=0)real.sets[s]={...real.sets[s],lines:d};ix.clear();delete draft[id]}}catch(e){if(draft[id]===d)delete draft[id];toast(why(e));render()}})}
 
 /* Biểu mẫu */
 const fld=(id,t,v='',x='')=>`<label>${t}<input id="${id}" value="${esc(v)}" ${x}></label>`;
@@ -212,8 +222,8 @@ const foot=t=>`<p class="err" id="ferr" role="alert" hidden></p><div class="acts
 const photoF=o=>`<label>Ảnh<input id="f-photo" type="file" accept="image/*"></label>${okId(o?.photo)?'<p class="sub">Đã có ảnh. Chọn ảnh mới nếu muốn thay.</p>':''}`;
 function open(c,vals){cur=c;const o=c.id?real[c.col]?.find(x=>x.id===c.id):null;let h='';
  if(c.t==='dept')h=`<h2>${o?'Sửa khoa':'Thêm khoa'}</h2>`+fld('f-name','Tên khoa',o?.name,'required maxlength="200"')+area('f-note','Ghi chú',o?.note)+foot('Lưu');
- if(c.t==='set')h=`<h2>${o?'Sửa bộ dụng cụ':'Thêm bộ dụng cụ'}</h2>`+fld('f-name','Tên bộ',o?.name,'required maxlength="200"')+fld('f-code','Mã bộ',o?.code)+`<label>Khoa<select id="f-dept">${[...real.departments].sort(byName).map(d=>`<option value="${d.id}" ${d.id===(o?.dept||c.dept)?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
- if(c.t==='item')h=`<h2>${o?'Sửa món dụng cụ':'Thêm món dụng cụ'}</h2>`+fld('f-name','Tên món',o?.name??c.name,'required maxlength="200"')+`<div class="pair">${fld('f-code','Mã',o?.code)+fld('f-spec','Quy cách',o?.spec)}</div><div class="pair">${fld('f-stock','Số lượng trong kho',o?.stock,'type="number" min="0" inputmode="numeric"')+(c.set?fld('f-qty','Số lượng trong bộ',1,'type="number" min="1" inputmode="numeric" required'):'')}</div>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
+ if(c.t==='set')h=`<h2>${o?'Sửa bộ dụng cụ':'Thêm bộ dụng cụ'}</h2>`+fld('f-name','Tên bộ',o?.name,'required maxlength="200"')+`<div class="pair">${fld('f-group','Nhóm',o?.group??group,'list="glist"')+fld('f-code','Mã bộ',o?.code)}</div><datalist id="glist">${[...new Set(real.sets.map(s=>s.group).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`+`<label>Khoa<select id="f-dept">${[...real.departments].sort(byName).map(d=>`<option value="${d.id}" ${d.id===(o?.dept||c.dept)?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
+ if(c.t==='item')h=`<h2>${o?'Sửa món dụng cụ':'Thêm món dụng cụ'}</h2>`+fld('f-name','Tên món',o?.name??c.name,'required maxlength="200"')+`<div class="pair">${fld('f-code','Mã',o?.code)+fld('f-brand','Hãng',o?.brand)}</div>${fld('f-spec','Quy cách',o?.spec)}<div class="pair">${fld('f-stock','Số lượng trong kho',o?.stock,'type="number" min="0" inputmode="numeric"')+(c.set?fld('f-qty','Số lượng trong bộ',1,'type="number" min="1" inputmode="numeric" required'):'')}</div>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
  if(c.t==='pick')h=`<h2>Thêm món vào bộ</h2>`+fld('f-find','Tìm trong kho','','autocomplete="off"')+`<div class="pick" id="plist"></div><div class="acts">${`<button type="button" class="b go" data-a="pick-new">Tạo món mới</button>`}<button type="button" class="b" data-a="dlg-off">Xong</button></div>`;
  if(c.t==='import')h=`<h2>Dán từ Excel</h2><p>Xếp cột theo thứ tự: khoa, tên bộ, tên món, số lượng, quy cách, mã món. Chép các ô rồi dán vào đây. Ô khoa hoặc tên bộ để trống sẽ lấy theo dòng trên.</p>`+area('f-rows','Danh sách','',8)+`<p class="sub" id="fsum" role="status"></p>`+foot('Nhập danh sách');
  if(c.t==='del')h=`<h2>Xóa “${esc(o?.name)}”?</h2><p>${c.col==='sets'?'Bộ và ảnh của bộ sẽ bị xóa. Các món vẫn còn trong kho.':'Không thể khôi phục sau khi xóa.'}</p><p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b del" id="fok">Xóa</button><button type="button" class="b" data-a="dlg-off">Giữ lại</button></div>`;
@@ -224,7 +234,7 @@ function open(c,vals){cur=c;const o=c.id?real[c.col]?.find(x=>x.id===c.id):null;
  if(matchMedia('(pointer:fine)').matches)dlg.querySelector('input,textarea')?.focus();
 }
 function plist(){const s=get('sets',cur.id),q=fold($('f-find').value),inn=new Map(linesOf(s).map(l=>[l.item,l.qty])),a=real.items.filter(m=>fold([m.name,m.code,m.spec].join(' ')).includes(q)).sort(byName);
- $('plist').innerHTML=a.slice(0,50).map(m=>`<div class="row"><a>${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></span></a>${inn.has(m.id)?'<span class="sub">Đã có trong bộ</span>':`<button type="button" class="b" data-a="pick" data-id="${m.id}">Thêm</button>`}</div>`).join('')||'<p class="sub">Kho chưa có món này.</p>'}
+ $('plist').innerHTML=a.slice(0,50).map(m=>`<div class="row"><a>${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${itemSub(m)}</span></span></a>${inn.has(m.id)?'<span class="sub">Đã có trong bộ</span>':`<button type="button" class="b" data-a="pick" data-id="${m.id}">Thêm</button>`}</div>`).join('')||'<p class="sub">Kho chưa có món này.</p>'}
 /* Tách bảng dán từ Excel, kể cả ô có xuống dòng trong ngoặc kép */
 function cells(t){const R=[];let r=[],c='',q=false;const tab=t.includes('\t')?'\t':';';t=t.replace(/\r\n?/g,'\n');
  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"'&&c==='')q=true;else if(x===tab){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else c+=x}
@@ -242,7 +252,7 @@ async function runImport(){const{ok,bad}=sum();if(bad.length)throw{vi:'Hãy sử
   if(!m){m={id:uid(),name:r.mon,spec:r.spec,code:r.code};its.push(m);put('items',m)}
   const l=s.lines.find(x=>x.item===m.id);if(l)l.qty=r.qty;else s.lines.push({item:m.id,qty:r.qty});put('sets',s)}
  const order={departments:0,items:1,sets:2},L=[...W.values()].sort((a,b)=>order[a[0]]-order[b[0]]);let n=0;
- for(const[c,o]of L){const{id,...body}=o;await save(()=>c==='sets'&&!fresh.has(id)?db.doc('sets/'+id).update({lines:o.lines}):db.doc(c+'/'+id).set(body));$('fsum').textContent=`Đã lưu ${++n}/${L.length}. Giữ trang mở đến khi xong.`}
+ for(const[c,o]of L){const{id,...body}=o;await(c==='sets'&&!fresh.has(id)?put('sets',id,{lines:o.lines}):save(()=>db.doc(c+'/'+id).set(body)));$('fsum').textContent=`Đã lưu ${++n}/${L.length}. Giữ trang mở đến khi xong.`}
  toast('Đã nhập xong danh sách.')}
 async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''?null:Math.max(0,Math.round(+v(i)));
  if(c.t==='import')return runImport();
@@ -251,16 +261,16 @@ async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''
   if(c.col==='departments'&&setsOf(c.id).length)throw{vi:`Khoa còn ${setsOf(c.id).length} bộ. Hãy xóa hoặc chuyển các bộ sang khoa khác trước.`};
   if(c.col==='items'){const n=real.sets.filter(s=>linesOf(s).some(l=>l.item===c.id)).length;if(n)throw{vi:`Món này đang có trong ${n} bộ. Hãy bỏ món khỏi các bộ trước.`}}
   clearTimeout(timers[c.id]);await chain[c.id];delete draft[c.id];
-  await save(()=>db.doc(c.col+'/'+c.id).delete());dropPics(o);location.hash=c.col==='sets'?'khoa-'+o.dept:c.col==='items'?'kho':'khoa';return}
+  const inBase=over.base.some(b=>b.col===c.col&&b.rows?.some(r=>r.id===c.id));await save(()=>inBase?db.doc(c.col+'/'+c.id).set({deleted:true}):db.doc(c.col+'/'+c.id).delete());dropPics(o);location.hash=c.col==='sets'?'khoa-'+o.dept:c.col==='items'?'kho':'khoa';return}
  if(!v('f-name'))throw{vi:'Hãy nhập tên.'};
  const body={name:v('f-name'),note:v('f-note')};
- if(c.t==='set')Object.assign(body,{code:v('f-code'),dept:$('f-dept').value});
- if(c.t==='item')Object.assign(body,{code:v('f-code'),spec:v('f-spec'),stock:num('f-stock')});
+ if(c.t==='set')Object.assign(body,{group:v('f-group'),code:v('f-code'),dept:$('f-dept').value});
+ if(c.t==='item')Object.assign(body,{code:v('f-code'),brand:v('f-brand'),spec:v('f-spec'),stock:num('f-stock')});
  const file=$('f-photo')?.files[0];let pics=null;if(file){pics=await upload(file);Object.assign(body,pics)}
  const id=o?.id||uid();
- try{await save(()=>o?db.doc(c.col+'/'+id).update(body):db.doc(c.col+'/'+id).set(c.t==='set'?{...body,lines:[]}:body))}catch(e){if(pics)dropPics(pics);throw e}
+ try{await put(c.col,id,body,!o&&c.t==='set'?{lines:[]}:{})}catch(e){if(pics)dropPics(pics);throw e}
  if(o&&pics)dropPics(o);
- if(c.set){if(!get('items',id))real.items.push({id,...body});setLines(c.set,l=>[...l,{item:id,qty:Math.max(1,num('f-qty')||1)}])}
+ if(c.set){if(!get('items',id)){real.items.push({id,...body});ix.clear()}setLines(c.set,l=>[...l,{item:id,qty:Math.max(1,num('f-qty')||1)}])}
  else if(!o&&c.t==='set')location.hash='bo-'+id;
 }
 dlg.addEventListener('submit',async e=>{e.preventDefault();if(busy||cur.t==='pick')return;busy=true;const b=$('fok'),t=b.textContent;b.disabled=true;b.textContent='Đang lưu…';$('ferr').hidden=true;
@@ -271,9 +281,9 @@ dlg.addEventListener('input',e=>{if(e.target.id==='f-find')plist();if(e.target.i
 
 const COL={dept:'departments',set:'sets',item:'items'};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,m,c}=b.dataset,k=/^(new|edit|del)-(dept|set|item)$/.exec(a);
- if(k&&can&&!demo){if(COLS.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;render();const col=COL[k[2]];
+ if(k&&can&&!demo){if(SRC.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;render();const col=COL[k[2]];
   return open(k[1]==='new'?{t:k[2],col,dept:id}:k[1]==='edit'?{t:k[2],col,id}:{t:'del',col,id})}
- if(a==='import'){if(COLS.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;open({t:'import'})}
+ if(a==='import'){if(SRC.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;open({t:'import'})}
  if(a==='dlg-off'&&!busy)dlg.close();
  if(a==='demo-on'||a==='demo-off'){demo=a==='demo-on';edit=false;lastSet='';$('q').value='';location.hash='khoa';render()}
  if(a==='add-line')open({t:'pick',id,col:'sets'});
@@ -281,6 +291,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='pick-new'){const s=cur.id,name=$('f-find').value.trim();open({t:'item',col:'items',set:s,name})}
  if(a==='inc'||a==='dec')setLines(id,l=>l.map(x=>x.item===m?{...x,qty:Math.max(1,(+x.qty||0)+(a==='inc'?1:-1))}:x));
  if(a==='rm-line')setLines(id,l=>l.filter(x=>x.item!==m));
+ if(a==='group'){group=id;render()}
  if(a==='more'){shown+=60;render()}
  if(a==='zoom'){const o=get(c,id);$('boxt').textContent=o.name;$('boxv').className='v';$('boxv').innerHTML=inner(o,1);$('box').showModal()}
  if(a==='box-off')$('box').close();
@@ -301,11 +312,11 @@ async function start(st={}){
  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):null;
  db=await use('db');
  if(!db){clearTimeout(slow);failed='Hãy đăng nhập Claude rồi mở lại trang để xem danh mục.';return render()}
- for(const c of COLS)db.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));live[c]=live[c]||!s.metadata.fromCache;
-   if(COLS.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
+ for(const c of SRC)db.collection(c).onSnapshot(s=>{over[c]=s.docs.map(d=>({...d.data(),id:d.id}));merge();live[c]=live[c]||!s.metadata.fromCache;
+   if(SRC.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
   e=>{clearTimeout(slow);failed='Mất kết nối dữ liệu. Hãy tải lại trang.';can=false;render()});
  const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.canEdit?.())??!!a;
- if(can&&st.dlg&&COLS.every(x=>live[x])){const d=st.dlg;st.dlg=null;open(d.c,d.v)}render();
+ if(can&&st.dlg&&SRC.every(x=>live[x])){const d=st.dlg;st.dlg=null;open(d.c,d.v)}render();
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
 }
