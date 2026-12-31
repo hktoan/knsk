@@ -72,6 +72,7 @@ button.pic{cursor:zoom-in}
 .row .pic{width:76px;flex:none;border-radius:6px}.row .pic i{font-size:0}
 .row a b{display:block;line-height:1.3;overflow-wrap:anywhere}
 .row a .sub{display:block}.nt{color:var(--danger)}
+.up{display:inline-flex;align-items:center;position:relative;margin-top:12px;cursor:pointer;font-size:16px}.up input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.up:focus-within{outline:3px solid var(--hot);outline-offset:2px}
 .qty{font-size:22px;font-weight:700;min-width:44px;text-align:right}
 .step{display:flex;align-items:center;gap:4px}.step .b{width:44px;padding:0}.step .qty{text-align:center}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 0 16px}
@@ -156,7 +157,8 @@ const okId=x=>typeof x==='string'&&/^[\w-]+$/.test(x);
 const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<img loading="lazy" alt="Ảnh ${esc(o.name)}" src="/_blob/${big||!okId(o.thumb)?o.photo:o.thumb}">`:'<i>Chưa có ảnh</i>';
 const has=o=>o.draw||o.draws||okId(o.photo);
 const small=o=>`<span class="pic">${inner(o)}</span>`;
-const large=(o,c)=>has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh${editing()?'. Bấm Sửa để tải ảnh lên.':''}</i></div>`;
+const up=(o,c)=>can&&assets&&!demo?`<label class="b up">${has(o)?'Đổi ảnh':'Tải ảnh lên'}<input type="file" accept="image/*" data-up="${c}" data-id="${o.id}"></label>`:'';
+const large=(o,c)=>(has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh</i></div>`)+up(o,c);
 const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
 const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
 const sub=(...a)=>a.filter(Boolean).map(esc).join(' · ');
@@ -320,6 +322,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='zoom'){const o=get(c,id);$('boxt').textContent=o.name;$('boxv').className='v';$('boxv').innerHTML=inner(o,1);$('box').showModal()}
  if(a==='box-off')$('box').close();
 });
+main.addEventListener('change',async e=>{const{up:c,id}=e.target.dataset,file=e.target.files?.[0];if(!c||!file)return;
+ if(SRC.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');
+ if(busy)return toast('Đang tải một ảnh khác lên, chờ một chút.');busy=true;toast('Đang tải ảnh lên. Giữ trang mở…');clearTimeout(toast.t);let pics=null;
+ try{pics=await upload(file);const old=get(c,id);if(!old)throw{vi:'Mục này vừa bị xóa.'};await put(c,id,pics);dropPics(old);toast('Đã lưu ảnh.')}catch(x){if(pics)dropPics(pics);toast(why(x))}busy=false;render()});
 $('boxv').addEventListener('click',()=>$('boxv').classList.toggle('z'));
 document.addEventListener('error',e=>{if(e.target.matches?.('.pic img')){const i=document.createElement('i');i.textContent='Không tải được ảnh';e.target.replaceWith(i)}},true);
 $('edit').addEventListener('click',()=>{edit=!edit;render()});
@@ -339,7 +345,7 @@ async function start(st={}){
  for(const c of SRC)db.collection(c).onSnapshot(s=>{over[c]=s.docs.map(d=>({...d.data(),id:d.id}));merge();live[c]=live[c]||!s.metadata.fromCache;
    if(SRC.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
   e=>{clearTimeout(slow);failed='Mất kết nối dữ liệu. Hãy tải lại trang.';can=false;render()});
- const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.canEdit?.())??!!a;
+ const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.can?.('data.write'))??(await u?.canEdit?.())??!!a;
  if(can&&st.dlg&&SRC.every(x=>live[x])){const d=st.dlg;st.dlg=null;open(d.c,d.v)}render();
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
