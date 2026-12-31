@@ -124,7 +124,10 @@ const uid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(1
 const COLS=['departments','sets','items'],SRC=[...COLS,'base'];
 /* base: danh sách nạp sẵn, gộp nhiều dòng một tài liệu. Mục nào được sửa thì có tài liệu riêng cùng id và đè lên. */
 const over={departments:[],sets:[],items:[],base:[]};
-function merge(){for(const c of COLS){const m=new Map();for(const b of over.base)if(b.col===c)for(const r of b.rows||[])m.set(r.id,r);for(const o of over[c])m.set(o.id,o);real[c]=[...m.values()].filter(x=>!x.deleted)}ix.clear()}
+/* Ảnh dùng chung theo loại: tài liệu base có col 'pics', pics {khóa: {photo, thumb}}, map {id món: khóa}. Một ảnh dùng cho nhiều món nên không bao giờ xóa khỏi kho. */
+let lib=new Set();
+function merge(){const pic=new Map();lib=new Set();for(const b of over.base)if(b.col==='pics'){for(const p of Object.values(b.pics||{})){lib.add(p.photo);lib.add(p.thumb)}for(const[id,k]of Object.entries(b.map||{}))if(b.pics?.[k])pic.set(id,b.pics[k])}
+ for(const c of COLS){const m=new Map();for(const b of over.base)if(b.col===c)for(const r of b.rows||[])m.set(r.id,c==='items'&&!r.photo&&pic.has(r.id)?{...r,...pic.get(r.id)}:r);for(const o of over[c])m.set(o.id,o);real[c]=[...m.values()].filter(x=>!x.deleted)}ix.clear()}
 const ix=new Map();
 async function put(c,id,part,full){const has=over[c].some(x=>x.id===id),{id:_,...o}={...real[c].find(x=>x.id===id),...full,...part};await save(()=>has?db.doc(c+'/'+id).update(part):db.doc(c+'/'+id).set(o))}
 const real={departments:[],sets:[],items:[]}, live={}, draft={}, timers={}, scrolls={};
@@ -160,7 +163,7 @@ const small=o=>`<span class="pic">${inner(o)}</span>`;
 const touch=matchMedia('(any-pointer:coarse)').matches,ACC=matchMedia('(pointer:coarse)').matches?'image/*':'image/*,.heic,.heif';
 const pickers=(x,again,id='',more='')=>`<div class="acts ups">${touch?`<label class="b up go">${again?'Chụp lại':'Chụp ảnh'}<input type="file" accept="image/*" capture="environment" ${id&&`id="${id}-cam"`} ${x}></label>`:''}<label class="b up">${again?'Thay ảnh':touch?'Chọn ảnh có sẵn':'Tải ảnh lên'}<input type="file" accept="${ACC}" ${id&&`id="${id}"`} ${x}></label>${more}</div>`;
 const up=(o,c)=>can&&assets&&!demo?pickers(`data-up="${c}" data-id="${o.id}"`,has(o),'',has(o)?btn('del-pic','Xóa ảnh',`data-c="${c}" data-id="${o.id}"`,'del'):''):'';
-const large=(o,c)=>(has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh</i></div>`)+up(o,c);
+const large=(o,c)=>(has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh</i></div>`)+(lib.has(o.photo)?'<p class="sub">Ảnh minh họa theo loại dụng cụ, có thể khác cỡ hoặc mã.</p>':'')+up(o,c);
 const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
 const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
 const sub=(...a)=>a.filter(Boolean).map(esc).join(' · ');
@@ -243,7 +246,7 @@ function shrink(im,max){const k=Math.min(1,max/Math.max(im.naturalWidth,im.natur
  return new Promise((r,j)=>c.toBlob(b=>{c.width=c.height=0;b?r(b):j({vi:'Không xử lý được ảnh này.'})},'image/jpeg',.85))}
 async function upload(file){if(!assets)throw{vi:'Tài khoản này không tải ảnh lên được.'};const im=await openPic(file),a=await shrink(im,1800),b=await shrink(im,480);
  const p=await save(()=>assets.upload(a));try{return{photo:p.id,thumb:(await save(()=>assets.upload(b))).id}}catch(e){assets.delete(p.id).catch(()=>{});throw e}}
-const dropPics=o=>{for(const k of['photo','thumb'])if(okId(o?.[k])&&assets)assets.delete(o[k]).catch(()=>{})};
+const dropPics=o=>{for(const k of['photo','thumb'])if(okId(o?.[k])&&assets&&!lib.has(o[k]))assets.delete(o[k]).catch(()=>{})};
 
 /* Số lượng trong bộ: gộp các lần bấm liên tiếp thành một lần lưu */
 function setLines(id,f){const s=get('sets',id);if(!s)return;draft[id]=f(linesOf(s).map(l=>({...l})));render();clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),500)}
