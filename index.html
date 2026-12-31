@@ -158,8 +158,8 @@ const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<im
 const has=o=>o.draw||o.draws||okId(o.photo);
 const small=o=>`<span class="pic">${inner(o)}</span>`;
 const touch=matchMedia('(any-pointer:coarse)').matches,ACC=matchMedia('(pointer:coarse)').matches?'image/*':'image/*,.heic,.heif';
-const pickers=(x,again,id='')=>`<div class="acts ups">${touch?`<label class="b up go">Chụp ảnh<input type="file" accept="image/*" capture="environment" ${id&&`id="${id}-cam"`} ${x}></label>`:''}<label class="b up">${again?'Chọn ảnh khác':touch?'Chọn ảnh có sẵn':'Tải ảnh lên'}<input type="file" accept="${ACC}" ${id&&`id="${id}"`} ${x}></label></div>`;
-const up=(o,c)=>can&&assets&&!demo?pickers(`data-up="${c}" data-id="${o.id}"`,has(o)):'';
+const pickers=(x,again,id='',more='')=>`<div class="acts ups">${touch?`<label class="b up go">${again?'Chụp lại':'Chụp ảnh'}<input type="file" accept="image/*" capture="environment" ${id&&`id="${id}-cam"`} ${x}></label>`:''}<label class="b up">${again?'Thay ảnh':touch?'Chọn ảnh có sẵn':'Tải ảnh lên'}<input type="file" accept="${ACC}" ${id&&`id="${id}"`} ${x}></label>${more}</div>`;
+const up=(o,c)=>can&&assets&&!demo?pickers(`data-up="${c}" data-id="${o.id}"`,has(o),'',has(o)?btn('del-pic','Xóa ảnh',`data-c="${c}" data-id="${o.id}"`,'del'):''):'';
 const large=(o,c)=>(has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh</i></div>`)+up(o,c);
 const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
 const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
@@ -264,6 +264,7 @@ function open(c,vals){cur=c;picked=null;const o=c.id?real[c.col]?.find(x=>x.id==
  if(c.t==='pick')h=`<h2>Thêm món vào bộ</h2>`+fld('f-find','Tìm trong kho','','autocomplete="off"')+`<div class="pick" id="plist"></div><div class="acts">${`<button type="button" class="b go" data-a="pick-new">Tạo món mới</button>`}<button type="button" class="b" data-a="dlg-off">Xong</button></div>`;
  if(c.t==='import')h=`<h2>Dán từ Excel</h2><p>Xếp cột theo thứ tự: khoa, tên bộ, tên món, số lượng, quy cách, mã món. Chép các ô rồi dán vào đây. Ô khoa hoặc tên bộ để trống sẽ lấy theo dòng trên.</p>`+area('f-rows','Danh sách','',8)+`<p class="sub" id="fsum" role="status"></p>`+foot('Nhập danh sách');
  if(c.t==='del')h=`<h2>Xóa “${esc(o?.name)}”?</h2><p>${c.col==='sets'?'Bộ và ảnh của bộ sẽ bị xóa. Các món vẫn còn trong kho.':'Không thể khôi phục sau khi xóa.'}</p><p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b del" id="fok">Xóa</button><button type="button" class="b" data-a="dlg-off">Giữ lại</button></div>`;
+ if(c.t==='delpic')h=`<h2>Xóa ảnh của “${esc(o?.name)}”?</h2><p>Chỉ xóa ảnh, thông tin vẫn giữ nguyên. Ảnh đã xóa không khôi phục được. Nếu đã có ảnh đúng, hãy dùng Thay ảnh.</p><p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b del" id="fok">Xóa ảnh</button><button type="button" class="b" data-a="dlg-off">Giữ lại</button></div>`;
  dlg.innerHTML=`<form id="form">${h}</form>`;
  if(vals)for(const k in vals)if($(k))$(k).value=vals[k];
  if(c.t==='pick')plist();if(c.t==='import')sum();
@@ -294,6 +295,7 @@ async function runImport(){const{ok,bad}=sum();if(bad.length)throw{vi:'Hãy sử
 async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''?null:Math.max(0,Math.round(+v(i)));
  if(c.t==='import')return runImport();
  const o=c.id?real[c.col].find(x=>x.id===c.id):null;
+ if(c.t==='delpic'){if(!o)return;if(SRC.some(x=>!live[x]))throw{vi:'Đang đồng bộ dữ liệu, thử lại sau vài giây.'};await put(c.col,c.id,{photo:'',thumb:''});dropPics(o);toast('Đã xóa ảnh.');return}
  if(c.t==='del'){if(!o)return;
   if(c.col==='departments'&&setsOf(c.id).length)throw{vi:`Khoa còn ${setsOf(c.id).length} bộ. Hãy xóa hoặc chuyển các bộ sang khoa khác trước.`};
   if(c.col==='items'){const n=real.sets.filter(s=>linesOf(s).some(l=>l.item===c.id)).length;if(n)throw{vi:`Món này đang có trong ${n} bộ. Hãy bỏ món khỏi các bộ trước.`}}
@@ -323,6 +325,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='import'){if(SRC.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;open({t:'import'})}
  if(a==='dlg-off'&&!busy)dlg.close();
  if(a==='demo-on'||a==='demo-off'){demo=a==='demo-on';edit=false;lastSet='';$('q').value='';location.hash='khoa';render()}
+ if(a==='del-pic'&&can&&!demo)open({t:'delpic',col:c,id});
  if(a==='add-line')open({t:'pick',id,col:'sets'});
  if(a==='pick'){setLines(cur.id,l=>[...l,{item:id,qty:1}]);plist()}
  if(a==='pick-new'){const s=cur.id,name=$('f-find').value.trim();open({t:'item',col:'items',set:s,name})}
