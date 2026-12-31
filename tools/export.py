@@ -1,11 +1,11 @@
 """Xuất bản chỉ xem: data.json và img/ từ dữ liệu của artifact.
-Dùng: python3 tools/export.py BASE.jsonl SETS.jsonl ITEMS.jsonl THƯ_MỤC_ẢNH NGÀY
-Ba tệp jsonl là kết quả db_list (as_file). THƯ_MỤC_ẢNH chứa <mã asset>.jpg cỡ lớn."""
+Dùng: python3 tools/export.py BASE.jsonl DEPARTMENTS.jsonl SETS.jsonl ITEMS.jsonl THƯ_MỤC_ẢNH NGÀY
+Bốn tệp jsonl là kết quả db_list (as_file). THƯ_MỤC_ẢNH chứa <mã asset>.jpg cỡ lớn."""
 import json,re,sys,os
 from PIL import Image
 load=lambda p:[json.loads(l) for l in open(p) if l.strip()]
-base,sets,items,src,day=sys.argv[1:]
-base=[x['data'] for x in load(base)];over={'sets':load(sets),'items':load(items),'departments':[]}
+base,deps,sets,items,src,day=sys.argv[1:]
+base=[x['data'] for x in load(base)];over={'sets':load(sets),'items':load(items),'departments':load(deps)}
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');img=os.path.join(root,'img');os.makedirs(img,exist_ok=True)
 pics=next(b for b in base if b['col']=='pics');lib={p['photo'] for p in pics['pics'].values()}
 keep={'departments':('id','name','note'),'sets':('id','dept','group','name','code','note','photo','thumb','lines'),'items':('id','name','code','brand','spec','stock','note','photo','thumb')}
