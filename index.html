@@ -2,6 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8">
 <title>Tra cứu bộ dụng cụ</title>
 <meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, chọn bằng ô sổ xuống, bấm vào bộ hoặc món để xem ảnh lớn, mã, hãng và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
@@ -131,7 +132,7 @@ function merge(){const pic=new Map();lib=new Set();for(const b of over.base)if(b
 const ix=new Map();
 async function put(c,id,part,full){const has=over[c].some(x=>x.id===id),{id:_,...o}={...real[c].find(x=>x.id===id),...full,...part};await save(()=>has?db.doc(c+'/'+id).update(part):db.doc(c+'/'+id).set(o))}
 const real={departments:[],sets:[],items:[]}, live={}, draft={}, timers={}, scrolls={};
-let db=null,assets=null,can=false,edit=false,demo=false,failed='',lastSet='',cur=null,busy=false,lastHash=location.hash;
+let db=null,assets=null,can=false,edit=false,demo=false,failed='',lastSet='',pub='',cur=null,busy=false,lastHash=location.hash;
 
 /* Dữ liệu mẫu: chỉ để xem thử, không lưu */
 const DRAW={
@@ -157,7 +158,7 @@ const total=s=>linesOf(s).reduce((n,l)=>n+(+l.qty||0),0);
 const setsOf=id=>D().sets.filter(s=>s.dept===id).sort(byName);
 const editing=()=>edit&&can&&!demo;
 const okId=x=>typeof x==='string'&&/^[\w-]+$/.test(x);
-const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<img loading="lazy" alt="Ảnh ${esc(o.name)}" src="/_blob/${big||!okId(o.thumb)?o.photo:o.thumb}">`:'<i>Chưa có ảnh</i>';
+const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<img loading="lazy" alt="Ảnh ${esc(o.name)}" src="${pub?`img/${big||!okId(o.thumb)?o.photo:o.thumb}.jpg`:`/_blob/${big||!okId(o.thumb)?o.photo:o.thumb}`}">`:'<i>Chưa có ảnh</i>';
 const has=o=>o.draw||o.draws||okId(o.photo);
 const small=o=>`<span class="pic">${inner(o)}</span>`;
 const touch=matchMedia('(any-pointer:coarse)').matches,ACC=matchMedia('(pointer:coarse)').matches?'image/*':'image/*,.heic,.heif';
@@ -351,12 +352,16 @@ document.querySelector('.tabs').addEventListener('click',e=>{const a=e.target.cl
 addEventListener('scroll',()=>{if(location.hash===lastHash)scrolls[lastHash]=scrollY},{passive:true});
 addEventListener('hashchange',()=>{lastHash=location.hash;const y=scrolls[lastHash]||0;render();scrollTo(0,y)});
 
+/* Bản chỉ xem trên GitHub Pages: không có db của Claude thì đọc data.json và ảnh trong img/. Không có quyền sửa ở đây. */
+async function openPublic(){try{const r=await fetch('data.json',{cache:'no-cache'});if(!r.ok)return false;const d=await r.json();over.base=d.base;pub=d.updated;merge();for(const c of SRC)live[c]=true;const p=document.createElement('p');p.className='in sub';p.textContent='Bản chỉ để tra cứu, cập nhật '+pub+'.';main.after(p);return true}catch{return false}}
+
 async function start(st={}){
  st??={};edit=!!st.edit;demo=!!st.demo;lastSet=st.lastSet||'';if(st.q)$('q').value=st.q;render();
  window.claude?.hot?.snapshot?.(()=>({edit,demo,lastSet,q:$('q').value,dlg:cur&&!busy?{c:cur,v:Object.fromEntries([...dlg.querySelectorAll('input:not([type=file]),select,textarea')].map(x=>[x.id,x.value]))}:null}));
  const slow=setTimeout(()=>{failed='Chưa kết nối được dữ liệu. Trang vẫn đang thử lại.';render()},10000);
  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):null;
  db=await use('db');
+ if(!db&&!window.claude&&await openPublic()){clearTimeout(slow);failed='';return render()}
  if(!db){clearTimeout(slow);failed='Hãy đăng nhập Claude rồi mở lại trang để xem danh mục.';return render()}
  for(const c of SRC)db.collection(c).onSnapshot(s=>{over[c]=s.docs.map(d=>({...d.data(),id:d.id}));merge();live[c]=live[c]||!s.metadata.fromCache;
    if(SRC.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
