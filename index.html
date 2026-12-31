@@ -345,7 +345,7 @@ async function start(st={}){
  for(const c of SRC)db.collection(c).onSnapshot(s=>{over[c]=s.docs.map(d=>({...d.data(),id:d.id}));merge();live[c]=live[c]||!s.metadata.fromCache;
    if(SRC.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
   e=>{clearTimeout(slow);failed='Mất kết nối dữ liệu. Hãy tải lại trang.';can=false;render()});
- const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.can?.('data.write'))??(await u?.canEdit?.())??!!a;
+ const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.canEdit?.())??!!a;
  if(can&&st.dlg&&SRC.every(x=>live[x])){const d=st.dlg;st.dlg=null;open(d.c,d.v)}render();
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
