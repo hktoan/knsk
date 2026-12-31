@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Tra cứu bộ dụng cụ</title>
+<meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, bấm vào bộ hoặc món để xem ảnh lớn, mã, quy cách và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1a2a);--ink:light-dark(#0f2136,#e9f1f9);--soft:light-dark(#51637a,#a5b7ca);
+--steel:light-dark(#e8ecf0,#172a3f);--line:light-dark(#cdd5dd,#2c435c);
+--wrap:light-dark(#1f66b5,#17497f);--wrap2:light-dark(#2b78cc,#1e5a9a);--wrap3:light-dark(#195699,#123c6a);
+--link:light-dark(#17559b,#86bdf5);--hot:#ff7347;--hotink:#2b0f05;--danger:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%}
+.in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
+header{background:var(--wrap);color:#fff;padding-block:14px 24px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;--claude-color:#fff;--claude-background:transparent}
+.top .sp{flex:1}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.08;margin:16px 0;font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+h3{font-size:19px;margin:28px 0 10px}
+p{margin:0 0 10px;max-width:68ch}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.b{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.b:hover{background:var(--steel)}
+.b.go{background:var(--hot);border-color:var(--hot);color:var(--hotink)}
+.b.del{color:var(--danger)}
+.b:disabled{opacity:.5;cursor:default}
+.top .b{background:transparent;color:#fff;border-color:#ffffff66;min-height:44px}
+.top .b:hover{background:#ffffff22}
+.top .b[aria-pressed=true]{background:#fff;color:#17559b}
+.tabs{display:flex;gap:4px}
+.tabs a{color:#fff;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:600}
+.tabs a[aria-current]{background:var(--wrap3)}
+#q{width:100%;min-height:54px;border-radius:10px;border:0;padding:0 18px;background:#fff;color:#0f2136;font-size:17px}
+#q::placeholder{color:#5b6c80}
+main{padding-block:24px 72px;min-height:55vh}
+#note{background:var(--steel)}#note .in{padding-block:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.crumb{display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:14px;font-size:15px;color:var(--soft)}
+.crumb a{color:var(--link);padding:6px 0}.crumb span{padding:6px 0}
+.head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.head>div:first-child{flex:1 1 260px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.sub{color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+.depts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px}
+/* gói vải tiệt khuẩn: bốn mép gấp vào giữa */
+.dept{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:8/5;border-radius:6px;overflow:hidden;text-decoration:none;color:#fff;padding:14px;
+background:linear-gradient(to top right,var(--wrap3) 49.8%,transparent 50%) 0 0/50% 100% no-repeat,linear-gradient(to top left,var(--wrap3) 49.8%,transparent 50%) 100% 0/50% 100% no-repeat,var(--wrap2)}
+.dept:hover{filter:brightness(1.08)}
+.dept b{background:#fff;color:#0f2136;padding:8px 12px;border-radius:3px;font-size:18px;line-height:1.25;overflow-wrap:anywhere;border-left:0;box-shadow:0 2px 0 #0003}
+.dept span{padding:8px 2px 0;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:20px 16px}
+.card{text-decoration:none;color:inherit;display:block}
+.card b{display:block;margin-top:8px;line-height:1.3;overflow-wrap:anywhere}
+.card:hover b,.row a:hover b{color:var(--link);text-decoration:underline}
+.pic{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--steel);border:0;padding:0;position:relative;color:var(--soft)}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover;display:block}
+.pic i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:14px;text-align:center;padding:6px}
+.big .pic img{object-fit:contain}
+button.pic{cursor:zoom-in}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+.row{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.row a{display:flex;align-items:center;gap:14px;flex:1 1 200px;text-decoration:none;color:inherit}
+.row .pic{width:76px;flex:none;border-radius:6px}.row .pic i{font-size:0}
+.row a b{display:block;line-height:1.3;overflow-wrap:anywhere}
+.qty{font-size:22px;font-weight:700;min-width:44px;text-align:right}
+.step{display:flex;align-items:center;gap:4px}.step .b{width:44px;padding:0}.step .qty{text-align:center}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 0 16px}
+dt,dd{margin:0;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-line}dt{color:var(--soft)}
+.empty{background:var(--steel);border-radius:10px;padding:clamp(20px,4vw,40px)}
+.empty h2{font-size:24px;margin-bottom:10px}
+dialog{border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#06121fb3}
+#dlg form{padding:20px;display:grid;gap:14px}
+#dlg h2{font-size:23px}
+label{display:grid;gap:5px;font-weight:600;font-size:15px}
+#dlg input:not([type=file]),select,textarea{font-weight:400;font-size:16px;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{resize:vertical}
+input[type=file]{font-weight:400;max-width:100%;padding:8px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--danger);font-weight:600;margin:0}
+.pick{max-height:46dvh;overflow:auto}
+.pick .row{gap:10px}
+#box{width:calc(100vw - 16px);max-width:none;height:calc(100dvh - 16px);background:#0a1420;color:#fff}
+#box[open]{display:flex;flex-direction:column}
+#box .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}
+#box .b{background:transparent;color:#fff;border-color:#ffffff66}
+#box .v{flex:1;overflow:auto;display:grid;place-items:center}
+#box img,#box svg{width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#box .z{place-items:start}#box .z img,#box .z svg{width:250%;max-width:none;height:auto;cursor:zoom-out}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:calc(100vw - 32px);width:max-content;z-index:9}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(max-width:480px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}.dept{aspect-ratio:2/1}}
+</style></head><body>
+<header><div class="in">
+<div class="top"><nav class="tabs" aria-label="Danh mục"><a href="#khoa" id="t1">Theo khoa</a><a href="#kho" id="t2">Kho dụng cụ</a></nav><span class="sp"></span>
+<button class="b" id="edit" aria-pressed="false" hidden>Chỉnh sửa</button><claude-people></claude-people><claude-share></claude-share></div>
+<h1>Tra cứu bộ dụng cụ</h1>
+<input id="q" type="search" autocomplete="off" aria-label="Tìm kiếm" placeholder="Tìm khoa, bộ, món hoặc mã">
+</div></header>
+<div id="note" role="status" hidden><div class="in"><span id="notet"></span><button class="b" id="notex" data-a="demo-off">Thoát xem thử</button></div></div>
+<main class="in" id="main"><p class="sub">Đang tải danh mục…</p></main>
+<dialog id="dlg" aria-label="Biểu mẫu"></dialog>
+<dialog id="box" aria-label="Ảnh lớn"><div class="bar"><b id="boxt"></b><button class="b" data-a="box-off">Đóng</button></div><div class="v" id="boxv"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i), main=$('main'), dlg=$('dlg');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fold=s=>String(s??'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'vi',{numeric:true});
+const uid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const COLS=['departments','sets','items'];
+const real={departments:[],sets:[],items:[]}, live={}, draft={}, timers={}, scrolls={};
+let db=null,assets=null,can=false,edit=false,demo=false,failed='',lastSet='',cur=null,busy=false,lastHash=location.hash;
+
+/* Dữ liệu mẫu: chỉ để xem thử, không lưu */
+const DRAW={
+ clamp:'<g fill="none" stroke="#8b99a8" stroke-width="7" stroke-linecap="round"><path d="M200 60C192 110 203 130 198 150L150 232"/><path d="M204 60C212 110 197 130 202 150L250 232"/><circle cx="140" cy="250" r="19"/><circle cx="260" cy="250" r="19"/><path d="M174 214h52" stroke-width="5"/></g><circle cx="200" cy="150" r="6" fill="#596879"/>',
+ scissors:'<path d="M200 142L172 40q-6 40 14 104zM200 142L228 40q6 40-14 104z" fill="#a9b5c1"/><g fill="none" stroke="#8b99a8" stroke-width="8"><path d="M192 138L250 226M208 138L150 226"/><ellipse cx="138" cy="246" rx="19" ry="25"/><ellipse cx="262" cy="246" rx="19" ry="25"/></g><circle cx="200" cy="146" r="7" fill="#596879"/>',
+ forceps:'<path d="M190 262Q172 150 196 38L200 38Q190 150 199 262zM210 262Q228 150 204 38L200 38Q210 150 201 262z" fill="#98a6b4"/><path d="M181 150v52M219 150v52" stroke="#596879" stroke-width="5" stroke-dasharray="3 4"/>',
+ scalpel:'<path d="M190 122h20v128q0 12-10 12t-10-12z" fill="#98a6b4"/><path d="M194 122V70q0-22 16-34v86z" fill="#c9d2da"/><path d="M195 170v60M205 170v60" stroke="#596879" stroke-width="2"/>',
+ retractor:'<path d="M200 76v148" stroke="#98a6b4" stroke-width="16"/><path d="M200 76q0-30 34-30h22v30M200 224q0 30-34 30h-34v-34" fill="none" stroke="#98a6b4" stroke-width="16" stroke-linejoin="round"/>',
+ bowl:'<path d="M110 120h180q-6 100-90 100t-90-100z" fill="#a9b5c1"/><ellipse cx="200" cy="120" rx="90" ry="22" fill="#6f7f90"/>'};
+const cloth=light=>`<rect width="400" height="300" fill="${light?'#dfe5ea':'#2b78cc'}"/>`;
+const svg=(k)=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${cloth(1)}${DRAW[k]}</svg>`;
+const tray=ks=>`<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${cloth()}<rect x="24" y="30" width="352" height="240" rx="12" fill="#cfd7de"/><rect x="34" y="40" width="332" height="220" rx="8" fill="#eef2f5"/>${ks.map((k,i)=>`<g transform="translate(${i*318/ks.length+41+159/ks.length-(ks.length>4?84:110)} ${ks.length>4?87:68}) scale(${ks.length>4?.42:.55})">${DRAW[k]}</g>`).join('')}</svg>`;
+const I=(id,name,spec,draw)=>({id,name,spec,draw,code:'MAU-'+id.slice(1).padStart(2,'0')});
+const items=[I('i1','Kẹp cầm máu Kelly cong','14 cm','clamp'),I('i2','Kìm kẹp kim Mayo-Hegar','16 cm','clamp'),I('i3','Kéo Mayo thẳng','17 cm','scissors'),I('i4','Kéo Metzenbaum cong','18 cm','scissors'),I('i5','Nhíp phẫu tích không mấu','14 cm','forceps'),I('i6','Nhíp phẫu tích có mấu','14 cm','forceps'),I('i7','Cán dao mổ số 4','13 cm','scalpel'),I('i8','Banh Farabeuf','15 cm','retractor'),I('i9','Chén inox','250 ml','bowl')];
+const S=(id,dept,name,l)=>({id,dept,name,code:'MAU-'+id.toUpperCase(),lines:l.map(([n,q])=>({item:'i'+n,qty:q})),draws:[...new Set(l.map(x=>items[x[0]-1].draw))]});
+const sample={departments:[{id:'d1',name:'Khoa Ngoại tổng hợp'},{id:'d2',name:'Khoa Phụ sản'},{id:'d3',name:'Khoa Cấp cứu'}],items,
+ sets:[S('s1','d1','Bộ tiểu phẫu',[[1,4],[2,1],[3,1],[5,1],[6,1],[7,1],[9,1]]),S('s2','d1','Bộ mở bụng',[[1,8],[2,2],[3,1],[4,1],[6,2],[7,1],[8,2]]),S('s3','d2','Bộ cắt may tầng sinh môn',[[1,2],[2,1],[3,1],[6,1],[9,1]]),S('s4','d3','Bộ khâu vết thương',[[2,1],[3,1],[6,1],[1,2]]),S('s5','d3','Bộ thay băng',[[5,2],[3,1],[9,1]])]};
+
+const D=()=>demo?sample:real;
+const get=(c,id)=>D()[c].find(x=>x.id===id);
+const linesOf=s=>(draft[s.id]??(Array.isArray(s.lines)?s.lines:[])).filter(l=>l&&get('items',l.item));
+const total=s=>linesOf(s).reduce((n,l)=>n+(+l.qty||0),0);
+const setsOf=id=>D().sets.filter(s=>s.dept===id).sort(byName);
+const editing=()=>edit&&can&&!demo;
+const okId=x=>typeof x==='string'&&/^[\w-]+$/.test(x);
+const inner=(o,big)=>o.draw?svg(o.draw):o.draws?tray(o.draws):okId(o.photo)?`<img loading="lazy" alt="Ảnh ${esc(o.name)}" src="/_blob/${big||!okId(o.thumb)?o.photo:o.thumb}">`:'<i>Chưa có ảnh</i>';
+const has=o=>o.draw||o.draws||okId(o.photo);
+const small=o=>`<span class="pic">${inner(o)}</span>`;
+const large=(o,c)=>has(o)?`<button class="pic" data-a="zoom" data-c="${c}" data-id="${o.id}" aria-label="Phóng to ảnh ${esc(o.name)}">${inner(o,1)}</button>`:`<div class="pic"><i>Chưa có ảnh${editing()?'. Bấm Sửa để tải ảnh lên.':''}</i></div>`;
+const btn=(a,t,x='',k='')=>`<button class="b ${k}" data-a="${a}" ${x}>${t}</button>`;
+const crumb=a=>`<nav class="crumb" aria-label="Đường dẫn">${a.map(([h,t],i)=>i<a.length-1?`<a href="#${h}">${esc(t)}</a><span aria-hidden="true">›</span>`:`<span aria-current="page">${esc(t)}</span>`).join('')}</nav>`;
+const sub=(...a)=>a.filter(Boolean).map(esc).join(' · ');
+const setCard=(s,d)=>`<a class="card" href="#bo-${s.id}">${small(s)}<b>${esc(s.name)}</b><span class="sub">${sub(d&&get('departments',s.dept)?.name,s.code,total(s)+' món')}</span></a>`;
+const itemCard=m=>`<a class="card" href="#mon-${m.id}">${small(m)}<b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></a>`;
+const deptCard=d=>`<a class="dept" href="#khoa-${d.id}"><b>${esc(d.name)}</b><span>${setsOf(d.id).length} bộ dụng cụ</span></a>`;
+const gone=()=>`<div class="empty"><h2>Không tìm thấy mục này</h2><p>Mục có thể đã bị xóa.</p><a class="crumb" href="#khoa">Về danh sách khoa</a></div>`;
+
+function vHome(){
+ const ds=[...D().departments].sort(byName);
+ if(!ds.length)return `<div class="empty"><h2>Danh mục chưa có khoa nào</h2><p>${can?'Thêm từng khoa, hoặc dán cả danh sách từ Excel. Ảnh tải lên sau ở từng bộ và từng món.':'Người quản lý chưa nhập dữ liệu.'}</p><div class="acts">${can?btn('new-dept','Thêm khoa','','go')+btn('import','Dán từ Excel'):''}${btn('demo-on','Xem thử với dữ liệu mẫu')}</div></div>`;
+ return `<div class="head"><div><h2>Chọn khoa</h2></div>${editing()?`<div class="acts">${btn('new-dept','Thêm khoa','','go')+btn('import','Dán từ Excel')}</div>`:''}</div><div class="depts">${ds.map(deptCard).join('')}</div>`}
+function vDept(id){const d=get('departments',id);if(!d)return gone();const ss=setsOf(id),x=`data-id="${id}"`;
+ return crumb([['khoa','Các khoa'],['',d.name]])+`<div class="head"><div><h2>${esc(d.name)}</h2><p class="sub">${esc(d.note)}</p></div>${editing()?`<div class="acts">${btn('new-set','Thêm bộ',x,'go')+btn('edit-dept','Sửa khoa',x)+btn('del-dept','Xóa',x,'del')}</div>`:''}</div>`+
+ (ss.length?`<div class="cards">${ss.map(s=>setCard(s)).join('')}</div>`:`<div class="empty"><p>Khoa này chưa có bộ dụng cụ nào.${can&&!editing()&&!demo?' Bấm Chỉnh sửa để thêm.':''}</p></div>`)}
+function vSet(id){const s=get('sets',id);if(!s)return gone();lastSet=id;const d=get('departments',s.dept),ls=linesOf(s),x=`data-id="${id}"`,e=editing();
+ return crumb([['khoa','Các khoa'],['khoa-'+(d?.id||''),d?.name||'Chưa rõ khoa'],['',s.name]])+`<div class="two"><div class="big">${large(s,'sets')}</div><div><div class="head"><div><h2>${esc(s.name)}</h2><p class="sub">${sub(s.code&&'Mã '+s.code,ls.length+' loại',total(s)+' món')}</p></div>${e?`<div class="acts">${btn('edit-set','Sửa bộ',x)+btn('del-set','Xóa',x,'del')}</div>`:''}</div>${s.note?`<p style="white-space:pre-line">${esc(s.note)}</p>`:''}${e?btn('add-line','Thêm món vào bộ',x,'go'):''}<h3>Các món trong bộ</h3>`+
+ (ls.map(l=>{const m=get('items',l.item),y=`${x} data-m="${m.id}"`;return `<div class="row"><a href="#mon-${m.id}">${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></span></a>${e?`<div class="step">${btn('dec','−',y+` aria-label="Bớt ${esc(m.name)}"`)}<span class="qty">${+l.qty||0}</span>${btn('inc','+',y+` aria-label="Thêm ${esc(m.name)}"`)}${btn('rm-line','×',y+` aria-label="Bỏ ${esc(m.name)} khỏi bộ"`,'del')}</div>`:`<span class="qty" aria-label="Số lượng ${+l.qty||0}">${+l.qty||0}</span>`}</div>`}).join('')||'<p class="sub">Bộ này chưa có món nào.</p>')+'</div></div>'}
+function vItem(id){const m=get('items',id);if(!m)return gone();const x=`data-id="${id}"`,inS=D().sets.filter(s=>linesOf(s).some(l=>l.item===id)).sort(byName);
+ const ls=get('sets',lastSet),from=ls&&linesOf(ls).some(l=>l.item===id)?ls:null,d=from&&get('departments',from.dept);
+ return crumb(from?[['khoa','Các khoa'],['khoa-'+from.dept,d?.name||'Khoa'],['bo-'+from.id,from.name],['',m.name]]:[['kho','Kho dụng cụ'],['',m.name]])+
+ `<div class="two"><div class="big">${large(m,'items')}</div><div><div class="head"><div><h2>${esc(m.name)}</h2></div>${editing()?`<div class="acts">${btn('edit-item','Sửa món',x)+btn('del-item','Xóa',x,'del')}</div>`:''}</div><dl>${[['Mã',m.code],['Quy cách',m.spec],['Số lượng trong kho',m.stock],['Ghi chú',m.note]].filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><h3>Có trong ${inS.length} bộ</h3>${inS.map(s=>`<div class="row"><a href="#bo-${s.id}">${small(s)}<span><b>${esc(s.name)}</b><span class="sub">${esc(get('departments',s.dept)?.name)}</span></span></a><span class="qty">${linesOf(s).find(l=>l.item===id).qty}</span></div>`).join('')}</div></div>`}
+let shown=60;
+function vStock(){const a=[...D().items].sort(byName);
+ return `<div class="head"><div><h2>Kho dụng cụ</h2><p class="sub">${a.length} loại dụng cụ</p></div>${editing()?`<div class="acts">${btn('new-item','Thêm món','','go')}</div>`:''}</div>`+(a.length?`<div class="cards">${a.slice(0,shown).map(itemCard).join('')}</div>${a.length>shown?'<p></p>'+btn('more','Xem thêm'):''}`:'<div class="empty"><p>Kho chưa có món dụng cụ nào.</p></div>')}
+function vSearch(q){const w=fold(q).split(' '),hit=o=>{const t=fold([o.name,o.code,o.spec].join(' '));return w.every(x=>t.includes(x))};
+ const r=COLS.map(c=>D()[c].filter(hit).sort(byName));
+ if(!r.some(a=>a.length))return `<div class="empty"><h2>Không có kết quả cho “${esc(q)}”</h2><p>Thử từ ngắn hơn. Có thể gõ không dấu.</p></div>`;
+ return [['Khoa','depts',deptCard],['Bộ dụng cụ','cards',s=>setCard(s,1)],['Món dụng cụ','cards',itemCard]].map(([t,k,f],i)=>r[i].length?`<h3>${t} (${r[i].length})</h3><div class="${k}">${r[i].slice(0,60).map(f).join('')}</div>${r[i].length>60?'<p class="sub">Đang hiện 60 kết quả đầu. Gõ thêm để lọc.</p>':''}`:'').join('')}
+
+function render(){
+ const ready=demo||COLS.every(c=>live[c]!==undefined),h=location.hash.slice(1),m=/^(khoa|bo|mon)-([\w-]+)$/.exec(h),q=$('q').value.trim();
+ $('note').hidden=!(demo||failed);$('notet').textContent=demo?'Đang xem dữ liệu mẫu với hình minh họa. Không có gì được lưu.':failed;$('notex').hidden=!demo;
+ $('edit').hidden=!can||demo;$('edit').setAttribute('aria-pressed',edit);$('edit').textContent=edit?'Xong':'Chỉnh sửa';
+ const stock=h==='kho'||(m?.[1]==='mon'&&!lastSet);$(stock?'t2':'t1').setAttribute('aria-current','page');$(stock?'t1':'t2').removeAttribute('aria-current');
+ if(!ready){main.innerHTML=failed?`<div class="empty"><h2>Chưa mở được danh mục</h2><p>${esc(failed)}</p>${btn('demo-on','Xem thử với dữ liệu mẫu')}</div>`:'<p class="sub">Đang tải danh mục…</p>';if(failed)$('note').hidden=true;return}
+ const f=document.activeElement,k=main.contains(f)&&f.dataset.a?[f.dataset.a,f.dataset.id,f.dataset.m]:null;
+ main.innerHTML=q?vSearch(q):m?({khoa:vDept,bo:vSet,mon:vItem})[m[1]](m[2]):h==='kho'?vStock():vHome();
+ if(k)[...main.querySelectorAll('[data-a]')].find(b=>b.dataset.a===k[0]&&b.dataset.id===k[1]&&b.dataset.m===k[2])?.focus({preventScroll:true});
+}
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,4500)}
+const why=e=>({quota_exceeded:'Bộ nhớ đã đầy.',quota_or_state:'Kho ảnh đã đầy.',too_large:'Ảnh quá lớn.',unsupported_type:'Loại ảnh này không dùng được.',invalid_argument:'Bạn không có quyền sửa, hoặc dữ liệu không hợp lệ.',revoked:'Mất kết nối. Hãy tải lại trang.'})[e?.code]||e?.vi||'Chưa lưu được. Hãy thử lại.';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function save(fn){for(let i=0;;i++)try{return await fn()}catch(e){if(i>4||!['unavailable','resource_exhausted'].includes(e?.code))throw e;await wait(800*2**i+Math.random()*400)}}
+
+/* Ảnh: thu nhỏ rồi tải lên hai cỡ */
+async function shrink(file,max){let im;const u=URL.createObjectURL(file);try{im=new Image();im.src=u;await im.decode()}catch{throw{vi:'Không đọc được ảnh này. Hãy dùng ảnh JPG hoặc PNG.'}}finally{setTimeout(()=>URL.revokeObjectURL(u),0)}
+ const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,im.naturalWidth*k);c.height=Math.max(1,im.naturalHeight*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+ return new Promise((r,j)=>c.toBlob(b=>b?r(b):j({vi:'Không xử lý được ảnh này.'}),'image/jpeg',.85))}
+async function upload(file){if(!assets)throw{vi:'Tài khoản này không tải ảnh lên được.'};const [a,b]=[await shrink(file,1800),await shrink(file,480)];
+ const p=await assets.upload(a);try{return{photo:p.id,thumb:(await assets.upload(b)).id}}catch(e){assets.delete(p.id).catch(()=>{});throw e}}
+const dropPics=o=>{for(const k of['photo','thumb'])if(okId(o?.[k])&&assets)assets.delete(o[k]).catch(()=>{})};
+
+/* Số lượng trong bộ: gộp các lần bấm liên tiếp thành một lần lưu */
+function setLines(id,f){const s=get('sets',id);if(!s)return;draft[id]=f(linesOf(s).map(l=>({...l})));render();clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),500)}
+const chain={};
+function flush(id){return chain[id]=(chain[id]||Promise.resolve()).then(async()=>{const d=draft[id];if(!d)return;try{await save(()=>db.doc('sets/'+id).update({lines:d}));if(draft[id]===d){const s=real.sets.findIndex(x=>x.id===id);if(s>=0)real.sets[s]={...real.sets[s],lines:d};delete draft[id]}}catch(e){if(draft[id]===d)delete draft[id];toast(why(e));render()}})}
+
+/* Biểu mẫu */
+const fld=(id,t,v='',x='')=>`<label>${t}<input id="${id}" value="${esc(v)}" ${x}></label>`;
+const area=(id,t,v='',r=2)=>`<label>${t}<textarea id="${id}" rows="${r}">${esc(v)}</textarea></label>`;
+const foot=t=>`<p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b go" id="fok">${t}</button><button type="button" class="b" data-a="dlg-off">Hủy</button></div>`;
+const photoF=o=>`<label>Ảnh<input id="f-photo" type="file" accept="image/*"></label>${okId(o?.photo)?'<p class="sub">Đã có ảnh. Chọn ảnh mới nếu muốn thay.</p>':''}`;
+function open(c,vals){cur=c;const o=c.id?real[c.col]?.find(x=>x.id===c.id):null;let h='';
+ if(c.t==='dept')h=`<h2>${o?'Sửa khoa':'Thêm khoa'}</h2>`+fld('f-name','Tên khoa',o?.name,'required maxlength="200"')+area('f-note','Ghi chú',o?.note)+foot('Lưu');
+ if(c.t==='set')h=`<h2>${o?'Sửa bộ dụng cụ':'Thêm bộ dụng cụ'}</h2>`+fld('f-name','Tên bộ',o?.name,'required maxlength="200"')+fld('f-code','Mã bộ',o?.code)+`<label>Khoa<select id="f-dept">${[...real.departments].sort(byName).map(d=>`<option value="${d.id}" ${d.id===(o?.dept||c.dept)?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
+ if(c.t==='item')h=`<h2>${o?'Sửa món dụng cụ':'Thêm món dụng cụ'}</h2>`+fld('f-name','Tên món',o?.name??c.name,'required maxlength="200"')+`<div class="pair">${fld('f-code','Mã',o?.code)+fld('f-spec','Quy cách',o?.spec)}</div><div class="pair">${fld('f-stock','Số lượng trong kho',o?.stock,'type="number" min="0" inputmode="numeric"')+(c.set?fld('f-qty','Số lượng trong bộ',1,'type="number" min="1" inputmode="numeric" required'):'')}</div>`+photoF(o)+area('f-note','Ghi chú',o?.note)+foot('Lưu');
+ if(c.t==='pick')h=`<h2>Thêm món vào bộ</h2>`+fld('f-find','Tìm trong kho','','autocomplete="off"')+`<div class="pick" id="plist"></div><div class="acts">${`<button type="button" class="b go" data-a="pick-new">Tạo món mới</button>`}<button type="button" class="b" data-a="dlg-off">Xong</button></div>`;
+ if(c.t==='import')h=`<h2>Dán từ Excel</h2><p>Xếp cột theo thứ tự: khoa, tên bộ, tên món, số lượng, quy cách, mã món. Chép các ô rồi dán vào đây. Ô khoa hoặc tên bộ để trống sẽ lấy theo dòng trên.</p>`+area('f-rows','Danh sách','',8)+`<p class="sub" id="fsum" role="status"></p>`+foot('Nhập danh sách');
+ if(c.t==='del')h=`<h2>Xóa “${esc(o?.name)}”?</h2><p>${c.col==='sets'?'Bộ và ảnh của bộ sẽ bị xóa. Các món vẫn còn trong kho.':'Không thể khôi phục sau khi xóa.'}</p><p class="err" id="ferr" role="alert" hidden></p><div class="acts"><button class="b del" id="fok">Xóa</button><button type="button" class="b" data-a="dlg-off">Giữ lại</button></div>`;
+ dlg.innerHTML=`<form id="form">${h}</form>`;
+ if(vals)for(const k in vals)if($(k))$(k).value=vals[k];
+ if(c.t==='pick')plist();if(c.t==='import')sum();
+ if(!dlg.open)dlg.showModal();
+ if(matchMedia('(pointer:fine)').matches)dlg.querySelector('input,textarea')?.focus();
+}
+function plist(){const s=get('sets',cur.id),q=fold($('f-find').value),inn=new Map(linesOf(s).map(l=>[l.item,l.qty])),a=real.items.filter(m=>fold([m.name,m.code,m.spec].join(' ')).includes(q)).sort(byName);
+ $('plist').innerHTML=a.slice(0,50).map(m=>`<div class="row"><a>${small(m)}<span><b>${esc(m.name)}</b><span class="sub">${sub(m.spec,m.code)}</span></span></a>${inn.has(m.id)?'<span class="sub">Đã có trong bộ</span>':`<button type="button" class="b" data-a="pick" data-id="${m.id}">Thêm</button>`}</div>`).join('')||'<p class="sub">Kho chưa có món này.</p>'}
+/* Tách bảng dán từ Excel, kể cả ô có xuống dòng trong ngoặc kép */
+function cells(t){const R=[];let r=[],c='',q=false;const tab=t.includes('\t')?'\t':';';t=t.replace(/\r\n?/g,'\n');
+ for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"'&&c==='')q=true;else if(x===tab){r.push(c);c=''}else if(x==='\n'){r.push(c);R.push(r);r=[];c=''}else c+=x}
+ r.push(c);R.push(r);return R.map(r=>r.map(x=>x.replace(/\s+/g,' ').trim())).filter(r=>r.some(Boolean))}
+function parse(t){let kh='',bo='';const ok=[],bad=[];cells(t).forEach((r,i)=>{if(i===0&&/^(ten )?khoa$/.test(fold(r[0]))&&/bo/.test(fold(r[1])))return;
+ if(r[0]&&fold(r[0])!==fold(kh)){kh=r[0];bo=''}if(r[1])bo=r[1];const n=r[3]?Number(r[3].replace(',','.')):1;
+ if(!kh||(!bo&&r[2])||(r[2]&&!(Number.isInteger(n)&&n>0)))return bad.push(i+1);ok.push({kh,bo,mon:r[2]||'',qty:n,spec:r[4]||'',code:r[5]||''})});return{ok,bad}}
+function sum(){const{ok,bad}=parse($('f-rows').value),n=f=>new Set(ok.map(f).filter(Boolean)).size;
+ $('fsum').textContent=ok.length||bad.length?`Đọc được ${n(r=>fold(r.kh))} khoa, ${n(r=>r.bo&&fold(r.kh)+'|'+fold(r.bo))} bộ, ${n(r=>r.mon&&(fold(r.code)||fold(r.mon)+'|'+fold(r.spec)))} loại món.`+(bad.length?` Dòng cần sửa (thiếu khoa, thiếu tên bộ hoặc sai số lượng): ${bad.slice(0,12).join(', ')}${bad.length>12?'…':''}.`:''):'';return{ok,bad}}
+async function runImport(){const{ok,bad}=sum();if(bad.length)throw{vi:'Hãy sửa các dòng báo lỗi rồi nhập lại.'};if(!ok.length)throw{vi:'Chưa có dòng nào để nhập.'};
+ const deps=[...real.departments],sets=real.sets.map(s=>({...s,lines:linesOf(s).map(l=>({...l}))})),its=[...real.items],W=new Map(),put=(c,o)=>W.set(c+'/'+o.id,[c,o]),fresh=new Set();
+ for(const r of ok){let d=deps.find(x=>fold(x.name)===fold(r.kh));if(!d){d={id:uid(),name:r.kh};deps.push(d);put('departments',d)}
+  if(!r.bo)continue;let s=sets.find(x=>x.dept===d.id&&fold(x.name)===fold(r.bo));if(!s){s={id:uid(),dept:d.id,name:r.bo,lines:[]};sets.push(s);fresh.add(s.id);put('sets',s)}
+  if(!r.mon)continue;let m=r.code?its.find(x=>fold(x.code)===fold(r.code)):null;m??=its.find(x=>fold(x.name)===fold(r.mon)&&fold(x.spec)===fold(r.spec)&&(!r.code||!x.code));
+  if(!m){m={id:uid(),name:r.mon,spec:r.spec,code:r.code};its.push(m);put('items',m)}
+  const l=s.lines.find(x=>x.item===m.id);if(l)l.qty=r.qty;else s.lines.push({item:m.id,qty:r.qty});put('sets',s)}
+ const order={departments:0,items:1,sets:2},L=[...W.values()].sort((a,b)=>order[a[0]]-order[b[0]]);let n=0;
+ for(const[c,o]of L){const{id,...body}=o;await save(()=>c==='sets'&&!fresh.has(id)?db.doc('sets/'+id).update({lines:o.lines}):db.doc(c+'/'+id).set(body));$('fsum').textContent=`Đã lưu ${++n}/${L.length}. Giữ trang mở đến khi xong.`}
+ toast('Đã nhập xong danh sách.')}
+async function submit(){const c=cur,v=i=>$(i)?.value.trim()??'',num=i=>v(i)===''?null:Math.max(0,Math.round(+v(i)));
+ if(c.t==='import')return runImport();
+ const o=c.id?real[c.col].find(x=>x.id===c.id):null;
+ if(c.t==='del'){if(!o)return;
+  if(c.col==='departments'&&setsOf(c.id).length)throw{vi:`Khoa còn ${setsOf(c.id).length} bộ. Hãy xóa hoặc chuyển các bộ sang khoa khác trước.`};
+  if(c.col==='items'){const n=real.sets.filter(s=>linesOf(s).some(l=>l.item===c.id)).length;if(n)throw{vi:`Món này đang có trong ${n} bộ. Hãy bỏ món khỏi các bộ trước.`}}
+  clearTimeout(timers[c.id]);await chain[c.id];delete draft[c.id];
+  await save(()=>db.doc(c.col+'/'+c.id).delete());dropPics(o);location.hash=c.col==='sets'?'khoa-'+o.dept:c.col==='items'?'kho':'khoa';return}
+ if(!v('f-name'))throw{vi:'Hãy nhập tên.'};
+ const body={name:v('f-name'),note:v('f-note')};
+ if(c.t==='set')Object.assign(body,{code:v('f-code'),dept:$('f-dept').value});
+ if(c.t==='item')Object.assign(body,{code:v('f-code'),spec:v('f-spec'),stock:num('f-stock')});
+ const file=$('f-photo')?.files[0];let pics=null;if(file){pics=await upload(file);Object.assign(body,pics)}
+ const id=o?.id||uid();
+ try{await save(()=>o?db.doc(c.col+'/'+id).update(body):db.doc(c.col+'/'+id).set(c.t==='set'?{...body,lines:[]}:body))}catch(e){if(pics)dropPics(pics);throw e}
+ if(o&&pics)dropPics(o);
+ if(c.set){if(!get('items',id))real.items.push({id,...body});setLines(c.set,l=>[...l,{item:id,qty:Math.max(1,num('f-qty')||1)}])}
+ else if(!o&&c.t==='set')location.hash='bo-'+id;
+}
+dlg.addEventListener('submit',async e=>{e.preventDefault();if(busy||cur.t==='pick')return;busy=true;const b=$('fok'),t=b.textContent;b.disabled=true;b.textContent='Đang lưu…';$('ferr').hidden=true;
+ try{await submit();busy=false;dlg.close();render()}catch(x){busy=false;b.disabled=false;b.textContent=t;$('ferr').textContent=why(x);$('ferr').hidden=false}});
+dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+dlg.addEventListener('close',()=>{cur=null;dlg.innerHTML=''});
+dlg.addEventListener('input',e=>{if(e.target.id==='f-find')plist();if(e.target.id==='f-rows')sum()});
+
+const COL={dept:'departments',set:'sets',item:'items'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id,m,c}=b.dataset,k=/^(new|edit|del)-(dept|set|item)$/.exec(a);
+ if(k&&can&&!demo){if(COLS.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;render();const col=COL[k[2]];
+  return open(k[1]==='new'?{t:k[2],col,dept:id}:k[1]==='edit'?{t:k[2],col,id}:{t:'del',col,id})}
+ if(a==='import'){if(COLS.some(x=>!live[x]))return toast('Đang đồng bộ dữ liệu, thử lại sau vài giây.');edit=true;open({t:'import'})}
+ if(a==='dlg-off'&&!busy)dlg.close();
+ if(a==='demo-on'||a==='demo-off'){demo=a==='demo-on';edit=false;lastSet='';$('q').value='';location.hash='khoa';render()}
+ if(a==='add-line')open({t:'pick',id,col:'sets'});
+ if(a==='pick'){setLines(cur.id,l=>[...l,{item:id,qty:1}]);plist()}
+ if(a==='pick-new'){const s=cur.id,name=$('f-find').value.trim();open({t:'item',col:'items',set:s,name})}
+ if(a==='inc'||a==='dec')setLines(id,l=>l.map(x=>x.item===m?{...x,qty:Math.max(1,(+x.qty||0)+(a==='inc'?1:-1))}:x));
+ if(a==='rm-line')setLines(id,l=>l.filter(x=>x.item!==m));
+ if(a==='more'){shown+=60;render()}
+ if(a==='zoom'){const o=get(c,id);$('boxt').textContent=o.name;$('boxv').className='v';$('boxv').innerHTML=inner(o,1);$('box').showModal()}
+ if(a==='box-off')$('box').close();
+});
+$('boxv').addEventListener('click',()=>$('boxv').classList.toggle('z'));
+document.addEventListener('error',e=>{if(e.target.matches?.('.pic img')){const i=document.createElement('i');i.textContent='Không tải được ảnh';e.target.replaceWith(i)}},true);
+$('edit').addEventListener('click',()=>{edit=!edit;render()});
+$('q').addEventListener('input',render);
+main.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]')&&$('q').value){$('q').value='';if(e.target.closest('a').hash===location.hash)render()}});
+document.querySelector('.tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$('q').value='';lastSet='';if(a.hash===location.hash)render()}});
+addEventListener('scroll',()=>{if(location.hash===lastHash)scrolls[lastHash]=scrollY},{passive:true});
+addEventListener('hashchange',()=>{lastHash=location.hash;const y=scrolls[lastHash]||0;render();scrollTo(0,y)});
+
+async function start(st={}){
+ st??={};edit=!!st.edit;demo=!!st.demo;lastSet=st.lastSet||'';if(st.q)$('q').value=st.q;render();
+ window.claude?.hot?.snapshot?.(()=>({edit,demo,lastSet,q:$('q').value,dlg:cur&&!busy?{c:cur,v:Object.fromEntries([...dlg.querySelectorAll('input:not([type=file]),select,textarea')].map(x=>[x.id,x.value]))}:null}));
+ const slow=setTimeout(()=>{failed='Chưa kết nối được dữ liệu. Trang vẫn đang thử lại.';render()},10000);
+ const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):null;
+ db=await use('db');
+ if(!db){clearTimeout(slow);failed='Hãy đăng nhập Claude rồi mở lại trang để xem danh mục.';return render()}
+ for(const c of COLS)db.collection(c).onSnapshot(s=>{real[c]=s.docs.map(d=>({...d.data(),id:d.id}));live[c]=live[c]||!s.metadata.fromCache;
+   if(COLS.every(x=>live[x])){clearTimeout(slow);failed='';if(st.dlg&&can){const d=st.dlg;st.dlg=null;open(d.c,d.v)}}render()},
+  e=>{clearTimeout(slow);failed='Mất kết nối dữ liệu. Hãy tải lại trang.';can=false;render()});
+ const[u,a]=await Promise.all([use('user'),use('assets')]);assets=a;can=(await u?.canEdit?.())??!!a;
+ if(can&&st.dlg&&COLS.every(x=>live[x])){const d=st.dlg;st.dlg=null;open(d.c,d.v)}render();
+}
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script></body></html>
