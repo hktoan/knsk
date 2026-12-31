@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Tra cứu bộ dụng cụ</title>
-<meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, lọc theo nhóm, bấm vào bộ hoặc món để xem ảnh lớn, mã, hãng và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
+<meta name="claude:search" content="Danh mục tra cứu bộ dụng cụ y tế theo ba tầng: khoa, bộ dụng cụ của khoa, từng món dụng cụ. Người xem tìm kiếm, chọn bằng ô sổ xuống, bấm vào bộ hoặc món để xem ảnh lớn, mã, hãng và số lượng; người quản lý thêm, sửa, tải ảnh và dán danh sách từ Excel. Giao diện xanh vải gói tiệt khuẩn. Còn gọi là: surgical instrument set catalog, instrument tray lookup.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
@@ -40,6 +40,9 @@ button{cursor:pointer}
 #q{width:100%;min-height:54px;border-radius:10px;border:0;padding:0 18px;background:#fff;color:#0f2136;font-size:17px}
 #q::placeholder{color:#5b6c80}
 main{padding-block:24px 72px;min-height:55vh}
+.drops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.drops select{color:#0f2136;background:#fff;border:0;text-overflow:ellipsis}.drops select:disabled{opacity:.6}
+@media(max-width:760px){.drops{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 #note{background:var(--steel)}#note .in{padding-block:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .crumb{display:flex;flex-wrap:wrap;gap:4px 8px;margin-bottom:14px;font-size:15px;color:var(--soft)}
 .crumb a{color:var(--link);padding:6px 0}.crumb span{padding:6px 0}
@@ -69,7 +72,6 @@ button.pic{cursor:zoom-in}
 .row .pic{width:76px;flex:none;border-radius:6px}.row .pic i{font-size:0}
 .row a b{display:block;line-height:1.3;overflow-wrap:anywhere}
 .row a .sub{display:block}.nt{color:var(--danger)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.chips .b{font-weight:500}.chips .b[aria-pressed=true]{background:var(--wrap);border-color:var(--wrap);color:#fff}
 .qty{font-size:22px;font-weight:700;min-width:44px;text-align:right}
 .step{display:flex;align-items:center;gap:4px}.step .b{width:44px;padding:0}.step .qty{text-align:center}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;margin:0 0 16px}
@@ -104,6 +106,7 @@ input[type=file]{font-weight:400;max-width:100%;padding:8px 0}
 <button class="b" id="edit" aria-pressed="false" hidden>Chỉnh sửa</button><claude-people></claude-people><claude-share></claude-share></div>
 <h1>Tra cứu bộ dụng cụ</h1>
 <input id="q" type="search" autocomplete="off" aria-label="Tìm kiếm" placeholder="Tìm khoa, bộ, món hoặc mã">
+<div class="drops" id="drops" hidden><label>Khoa<select id="p-khoa"></select></label><label>Nhóm<select id="p-nhom"></select></label><label>Bộ dụng cụ<select id="p-bo"></select></label><label>Món dụng cụ<select id="p-mon"></select></label></div>
 </div></header>
 <div id="note" role="status" hidden><div class="in"><span id="notet"></span><button class="b" id="notex" data-a="demo-off">Thoát xem thử</button></div></div>
 <main class="in" id="main"><p class="sub">Đang tải danh mục…</p></main>
@@ -170,7 +173,6 @@ function vHome(){
 let group='';
 function vDept(id){const d=get('departments',id);if(!d)return gone();const all=setsOf(id),x=`data-id="${id}"`,gs=[...new Set(all.map(s=>s.group||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi'));if(!gs.includes(group))group='';const ss=group?all.filter(s=>s.group===group):all;
  return crumb([['khoa','Các khoa'],['',d.name]])+`<div class="head"><div><h2>${esc(d.name)}</h2><p class="sub">${esc(d.note)}</p></div>${editing()?`<div class="acts">${btn('new-set','Thêm bộ',x,'go')+btn('edit-dept','Sửa khoa',x)+btn('del-dept','Xóa',x,'del')}</div>`:''}</div>`+
- (gs.length>1?`<div class="chips" role="group" aria-label="Lọc theo nhóm">${['',...gs].map(g=>`<button class="b" data-a="group" data-id="${esc(g)}" aria-pressed="${g===group}">${esc(g||'Tất cả')} (${g?all.filter(s=>s.group===g).length:all.length})</button>`).join('')}</div>`:'')+
  (ss.length?`<div class="cards">${ss.map(s=>setCard(s)).join('')}</div>`:`<div class="empty"><p>Khoa này chưa có bộ dụng cụ nào.${can&&!editing()&&!demo?' Bấm Chỉnh sửa để thêm.':''}</p></div>`)}
 function vSet(id){const s=get('sets',id);if(!s)return gone();lastSet=id;const d=get('departments',s.dept),ls=linesOf(s),x=`data-id="${id}"`,e=editing();
  return crumb([['khoa','Các khoa'],['khoa-'+(d?.id||''),d?.name||'Chưa rõ khoa'],['',s.name]])+`<div class="two"><div class="big">${large(s,'sets')}</div><div><div class="head"><div><h2>${esc(s.name)}</h2><p class="sub">${sub(s.group,s.code&&'Mã '+s.code,ls.length+' loại',total(s)+' món')}</p></div>${e?`<div class="acts">${btn('edit-set','Sửa bộ',x)+btn('del-set','Xóa',x,'del')}</div>`:''}</div>${s.note?`<p style="white-space:pre-line">${esc(s.note)}</p>`:''}${e?btn('add-line','Thêm món vào bộ',x,'go'):''}<h3>Các món trong bộ</h3>`+
@@ -187,11 +189,34 @@ function vSearch(q){const w=fold(q).split(' '),hit=o=>{const t=fold([o.name,o.co
  if(!r.some(a=>a.length))return `<div class="empty"><h2>Không có kết quả cho “${esc(q)}”</h2><p>Thử từ ngắn hơn. Có thể gõ không dấu.</p></div>`;
  return [['Khoa','depts',deptCard],['Bộ dụng cụ','cards',s=>setCard(s,1)],['Món dụng cụ','cards',itemCard]].map(([t,k,f],i)=>r[i].length?`<h3>${t} (${r[i].length})</h3><div class="${k}">${r[i].slice(0,60).map(f).join('')}</div>${r[i].length>60?'<p class="sub">Đang hiện 60 kết quả đầu. Gõ thêm để lọc.</p>':''}`:'').join('')}
 
+/* Bốn ô sổ xuống nối tiếp; đồng bộ với trang đang mở */
+function drops(m,ready){
+ $('drops').hidden=!ready||!D().departments.length;if($('drops').hidden)return;
+ const it=m?.[1]==='mon'?get('items',m[2]):null,ls=get('sets',lastSet),s=m?.[1]==='bo'?get('sets',m[2]):it&&ls&&linesOf(ls).some(l=>l.item===it.id)?ls:null;
+ const ds=[...D().departments].sort(byName),d=s?get('departments',s.dept):m?.[1]==='khoa'?get('departments',m[2]):ds.length===1?ds[0]:null;
+ const all=d?setsOf(d.id):[],gs=[...new Set(all.map(x=>x.group||''))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'vi'));
+ if(group&&(s?s.group!==group:!gs.includes(group)))group=s?.group||'';
+ const op=(v,t,on)=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`,ops=L=>L.map(x=>op(x.id,x.name,x.id===s?.id)).join('');
+ const fill=(id,h,off)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}const i=[...e.options].findIndex(o=>o.defaultSelected);e.selectedIndex=Math.max(0,i);e.disabled=off};
+ fill('p-khoa',op('','Chọn khoa')+ds.map(x=>op(x.id,x.name,x===d)).join(''),false);
+ fill('p-nhom',op('','Tất cả nhóm')+gs.map(g=>op(g,`${g} (${all.filter(x=>x.group===g).length})`,g===group)).join(''),!gs.length);
+ const rest=all.filter(x=>!x.group);
+ fill('p-bo',op('',`Chọn bộ (${group?all.filter(x=>x.group===group).length:all.length})`)+(group||!gs.length?ops(all.filter(x=>!group||x.group===group)):gs.map(g=>`<optgroup label="${esc(g)}">${ops(all.filter(x=>x.group===g))}</optgroup>`).join('')+(rest.length?`<optgroup label="Khác">${ops(rest)}</optgroup>`:'')),!all.length);
+ const li=s?linesOf(s):[];
+ fill('p-mon',op('',s?`Chọn món (${li.length} loại)`:'Chọn bộ trước')+li.map(l=>{const x=get('items',l.item);return op(x.id,[x.name,x.code].filter(Boolean).join(' · '),x.id===it?.id)}).join(''),!li.length);
+}
+$('drops').addEventListener('change',e=>{const v=e.target.value,k=e.target.id,d=$('p-khoa').value,s=$('p-bo').value;$('q').value='';let h=location.hash.slice(1);
+ if(k==='p-khoa'){group='';h=v?'khoa-'+v:'khoa'}
+ if(k==='p-nhom'){group=v;h='khoa-'+d}
+ if(k==='p-bo')h=v?'bo-'+v:'khoa-'+d;
+ if(k==='p-mon'){lastSet=s;h=v?'mon-'+v:'bo-'+s}
+ if('#'+h===location.hash)render();else location.hash=h});
 function render(){
  const ready=demo||SRC.every(c=>live[c]!==undefined),h=location.hash.slice(1),m=/^(khoa|bo|mon)-([\w-]+)$/.exec(h),q=$('q').value.trim();
  $('note').hidden=!(demo||failed);$('notet').textContent=demo?'Đang xem dữ liệu mẫu với hình minh họa. Không có gì được lưu.':failed;$('notex').hidden=!demo;
  $('edit').hidden=!can||demo;$('edit').setAttribute('aria-pressed',edit);$('edit').textContent=edit?'Xong':'Chỉnh sửa';
  const stock=h==='kho'||(m?.[1]==='mon'&&!lastSet);$(stock?'t2':'t1').setAttribute('aria-current','page');$(stock?'t1':'t2').removeAttribute('aria-current');
+ drops(m,ready);
  if(!ready){main.innerHTML=failed?`<div class="empty"><h2>Chưa mở được danh mục</h2><p>${esc(failed)}</p>${btn('demo-on','Xem thử với dữ liệu mẫu')}</div>`:'<p class="sub">Đang tải danh mục…</p>';if(failed)$('note').hidden=true;return}
  const f=document.activeElement,k=main.contains(f)&&f.dataset.a?[f.dataset.a,f.dataset.id,f.dataset.m]:null;
  main.innerHTML=q?vSearch(q):m?({khoa:vDept,bo:vSet,mon:vItem})[m[1]](m[2]):h==='kho'?vStock():vHome();
@@ -291,7 +316,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='pick-new'){const s=cur.id,name=$('f-find').value.trim();open({t:'item',col:'items',set:s,name})}
  if(a==='inc'||a==='dec')setLines(id,l=>l.map(x=>x.item===m?{...x,qty:Math.max(1,(+x.qty||0)+(a==='inc'?1:-1))}:x));
  if(a==='rm-line')setLines(id,l=>l.filter(x=>x.item!==m));
- if(a==='group'){group=id;render()}
  if(a==='more'){shown+=60;render()}
  if(a==='zoom'){const o=get(c,id);$('boxt').textContent=o.name;$('boxv').className='v';$('boxv').innerHTML=inner(o,1);$('box').showModal()}
  if(a==='box-off')$('box').close();
